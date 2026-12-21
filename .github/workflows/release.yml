@@ -24,6 +24,8 @@ jobs:
         with:
           python-version: "3.12"
       - uses: astral-sh/setup-uv@v5
+      - name: Install template package with dev dependencies
+        run: uv pip install --system -e ".[dev]"
       - name: Verify tag matches package version
         run: python scripts/check_workflows.py --tag "${GITHUB_REF_NAME}"
       - name: Build Python package and source archive
@@ -33,10 +35,7 @@ jobs:
           git archive --format=tar.gz --prefix="comfyui-column-atlas-template-${GITHUB_REF_NAME}/" \
             -o "dist/comfyui-column-atlas-source-${GITHUB_REF_NAME}.tar.gz" HEAD
       - name: Export JSON Schema v1
-        run: |
-          set -euo pipefail
-          uv pip install --system -e .
-          atlas export-schemas --out schemas/v1
+        run: atlas export-schemas --out schemas/v1
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
