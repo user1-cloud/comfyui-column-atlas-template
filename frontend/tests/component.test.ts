@@ -4,6 +4,7 @@ import PromptDisclosure from '@/islands/PromptDisclosure.svelte';
 import Lightbox from '@/islands/Lightbox.svelte';
 import CopyButton from '@/islands/CopyButton.svelte';
 import ImageGallery from '@/islands/ImageGallery.svelte';
+import SelectMenu from '@/components/SelectMenu.svelte';
 import type { ImageEntry } from '@/types/data';
 
 function makeImage(imageId: string, ordinal: number): ImageEntry {
@@ -80,6 +81,31 @@ describe('ImageGallery', () => {
     expect(container.textContent).toContain('暂无 LoRA');
     expect(container.textContent).toContain('暂无基础模型');
     expect(container.textContent).not.toMatch(/解析|失败|未检测|状态|工作流/);
+  });
+});
+
+describe('SelectMenu', () => {
+  it('renders a custom listbox trigger and selects an option', async () => {
+    render(SelectMenu, {
+      props: {
+        id: 'test-author',
+        options: [
+          { value: '', label: '全部作者' },
+          { value: '900000000001', label: 'Synthetic Author One · UID 900000000001' },
+        ],
+        value: '',
+      },
+    });
+    const trigger = screen.getByRole('button');
+    expect(trigger.className).toContain('atlas-select-trigger');
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    await fireEvent.click(trigger);
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('listbox')).toBeTruthy();
+    await fireEvent.click(screen.getByText('Synthetic Author One · UID 900000000001'));
+    expect(trigger.textContent).toContain('Synthetic Author One');
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
   });
 });
 

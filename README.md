@@ -53,7 +53,7 @@ uv run atlas init-site ../my-atlas-site \
   --title "我的 ComfyUI 专栏图鉴" \
   --comfyui-root "D:/Apps/ComfyUI" \
   --template-repo <owner>/comfyui-column-atlas-template \
-  --ref v2.1.0
+  --ref v2.1.1
 ```
 
 - `--comfyui-root` 写入被 `.gitignore` 忽略的 `atlas.local.yaml` 的 `models.comfyui_root`（仅解析层使用）。

@@ -56,12 +56,24 @@
     @apply w-full rounded-md border border-atlas-border bg-atlas-surface px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-atlas-accent focus:outline-none;
   }
 
-  .atlas-select {
-    @apply cursor-pointer appearance-none pr-9 transition hover:border-slate-300;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 0.7rem center;
-    background-size: 1rem 1rem;
+  .atlas-select-trigger {
+    @apply flex w-full items-center justify-between gap-2 rounded-md border border-atlas-border bg-atlas-surface px-3 py-2 text-left text-sm text-slate-900 transition hover:border-slate-300 focus:border-atlas-accent focus:outline-none;
+  }
+
+  .atlas-select-menu {
+    @apply absolute inset-x-0 top-full z-40 mt-1 max-h-64 overflow-auto rounded-md border border-atlas-border bg-atlas-surface p-1 shadow-lg;
+  }
+
+  .atlas-select-option {
+    @apply flex w-full cursor-pointer items-center justify-between gap-2 rounded-sm px-2.5 py-1.5 text-left text-sm text-slate-700 no-underline transition-colors;
+  }
+
+  .atlas-select-option.is-active {
+    @apply bg-atlas-soft text-slate-900;
+  }
+
+  .atlas-select-option.is-selected {
+    @apply bg-atlas-accent-soft font-medium text-atlas-accent;
   }
 
   .atlas-checkbox {

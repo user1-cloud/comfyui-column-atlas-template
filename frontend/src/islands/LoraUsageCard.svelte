@@ -24,12 +24,12 @@
   const civitaiHref = $derived(buildCivitaiSearchUrl(marker));
 </script>
 
-<article class="rounded-md border border-atlas-border bg-atlas-soft/50 p-3" aria-label={marker}>
-  <div class="flex flex-wrap items-start justify-between gap-2">
+<article class="rounded-md border border-atlas-border bg-atlas-soft/50 px-3 py-2.5" aria-label={marker}>
+  <div class="flex flex-wrap items-start justify-between gap-x-2 gap-y-0.5">
     <div class="min-w-0">
-      <h4 class="text-sm font-semibold break-all text-slate-900">{marker}</h4>
+      <h4 class="text-sm leading-snug font-semibold break-all text-slate-900">{marker}</h4>
       {#if filename}
-        <p class="mt-0.5 font-mono text-xs break-all text-slate-500">{filename}</p>
+        <p class="mt-0.5 font-mono text-[11px] leading-snug break-all text-slate-500">{filename}</p>
       {/if}
     </div>
     <a href={modelHref} class="shrink-0 text-xs font-medium">
@@ -37,32 +37,33 @@
     </a>
   </div>
 
-  <div class="mt-1.5 space-y-1 text-xs">
-    <p class="text-slate-500">
-      <span class="font-medium text-slate-600">{t(locale, 'models.thHash')}:</span>
-      {#if sha256}
-        <code class="break-all font-mono text-[11px] text-slate-600">{sha256}</code>
-      {:else}
-        <span>{t(locale, 'models.hashNone')}</span>
-      {/if}
-    </p>
-    <p>
-      <a href={civitaiHref} target="_blank" rel="noopener noreferrer" class="font-medium">
-        {t(locale, 'models.civitaiSearch')} <span aria-hidden="true">↗</span>
-      </a>
-    </p>
-    <p class="text-[11px] leading-snug text-slate-500">
-      {t(locale, 'models.civitaiComputedNote')}
-    </p>
-  </div>
-
-  <div class="mt-2 flex flex-wrap gap-1.5">
+  <div class="mt-1.5 flex flex-wrap gap-1.5">
     {#each weights as weight}
       <span class="atlas-chip bg-atlas-surface font-mono">{weight}</span>
     {/each}
     <span class="atlas-chip bg-atlas-surface">{t(locale, 'detail.stackOrder', { order: usage.stack_order })}</span>
     {#if usage.source_node_id}
       <span class="atlas-chip bg-atlas-surface">{t(locale, 'detail.node', { node: usage.source_node_id })}</span>
+    {/if}
+  </div>
+
+  <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+    <a href={civitaiHref} target="_blank" rel="noopener noreferrer" class="font-medium">
+      {t(locale, 'models.civitaiSearch')} <span aria-hidden="true">↗</span>
+    </a>
+    {#if sha256}
+      <details class="group/sha min-w-0 open:basis-full">
+        <summary class="inline-flex cursor-pointer list-none items-center gap-1 text-slate-500 hover:text-slate-700">
+          <span class="font-medium text-slate-600">{t(locale, 'models.thHash')}</span>
+          <span aria-hidden="true" class="inline-block transition-transform group-open/sha:rotate-90">▸</span>
+        </summary>
+        <code class="mt-1 block break-all rounded-sm bg-atlas-surface px-2 py-1 font-mono text-[11px] leading-snug text-slate-600">{sha256}</code>
+      </details>
+    {:else}
+      <span class="text-slate-500">
+        <span class="font-medium text-slate-600">{t(locale, 'models.thHash')}:</span>
+        {t(locale, 'models.hashNone')}
+      </span>
     {/if}
   </div>
 </article>

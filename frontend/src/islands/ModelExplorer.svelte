@@ -1,5 +1,6 @@
 <script lang="ts">
   import { t } from '@/i18n';
+  import SelectMenu from '@/components/SelectMenu.svelte';
   import {
     collectUsageAuthors,
     EMPTY_MODEL_FILTERS,
@@ -24,6 +25,13 @@
   let expanded = $state<Record<string, boolean>>({});
 
   const authors = $derived(collectUsageAuthors(models));
+  const authorOptions = $derived([
+    { value: '', label: t(locale, 'models.all') },
+    ...authors.map((author) => ({
+      value: author.uid,
+      label: `${author.name} · UID ${author.uid}`,
+    })),
+  ]);
   const filters = $derived<ModelFilters>({
     query,
     authorUid,
@@ -60,12 +68,12 @@
       <label for="model-author" class="mb-1 block text-xs font-medium text-slate-600">
         {t(locale, 'models.authorLabel')}
       </label>
-      <select id="model-author" class="atlas-input atlas-select" bind:value={authorUid}>
-        <option value="">{t(locale, 'models.all')}</option>
-        {#each authors as author (author.uid)}
-          <option value={author.uid}>{author.name} · UID {author.uid}</option>
-        {/each}
-      </select>
+      <SelectMenu
+        id="model-author"
+        ariaLabel={t(locale, 'models.authorLabel')}
+        options={authorOptions}
+        bind:value={authorUid}
+      />
     </div>
   </div>
 

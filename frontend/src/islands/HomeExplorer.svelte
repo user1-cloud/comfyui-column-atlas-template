@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import SelectMenu from '@/components/SelectMenu.svelte';
   import { t, formatDate } from '@/i18n';
   import { filterArticles } from '@/lib/filter';
   import { articlePathWithoutLocale, localizedUrl, withBase } from '@/lib/paths';
@@ -65,6 +66,13 @@
   }
 
   const hasFilters = $derived(Boolean(query.trim() || authorUid || !onlyWorkflow));
+  const authorOptions = $derived([
+    { value: '', label: t(locale, 'home.allAuthors') },
+    ...authors.map((author) => ({
+      value: author.uid,
+      label: `${author.name} · UID ${author.uid}`,
+    })),
+  ]);
 </script>
 
 <section class="space-y-5" aria-label={t(locale, 'home.title')}>
@@ -86,12 +94,12 @@
       <label for="home-author" class="mb-1 block text-xs font-medium text-slate-600">
         {t(locale, 'home.authorLabel')}
       </label>
-      <select id="home-author" class="atlas-input atlas-select" bind:value={authorUid}>
-        <option value="">{t(locale, 'home.allAuthors')}</option>
-        {#each authors as author (author.uid)}
-          <option value={author.uid}>{author.name} · UID {author.uid}</option>
-        {/each}
-      </select>
+      <SelectMenu
+        id="home-author"
+        ariaLabel={t(locale, 'home.authorLabel')}
+        options={authorOptions}
+        bind:value={authorUid}
+      />
     </div>
     <label
       for="home-only-workflow"

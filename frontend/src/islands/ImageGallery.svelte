@@ -24,15 +24,15 @@
     {@const preview = image.derivatives?.preview ?? null}
     {@const thumb = image.derivatives?.thumbnail ?? null}
     {@const shown = preview ?? thumb}
-    <figure class="atlas-card overflow-hidden" id={`image-${image.ordinal + 1}`}>
+    <figure class="atlas-card" id={`image-${image.ordinal + 1}`}>
       <div class="flex flex-wrap items-center gap-2 border-b border-atlas-border px-4 py-3">
         <h3 class="text-sm font-semibold text-slate-900">
           {t(locale, 'models.imageOrdinal', { index: image.ordinal + 1 })}
         </h3>
       </div>
 
-      <div class="grid gap-4 p-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-        <div class="space-y-2">
+      <div class="grid gap-4 p-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start">
+        <div class="space-y-2 lg:sticky lg:top-20 lg:self-start">
           {#if shown}
             <button
               type="button"
@@ -47,7 +47,7 @@
                 height={shown.height}
                 loading="lazy"
                 decoding="async"
-                class="mx-auto h-auto max-h-[520px] w-auto max-w-full object-contain transition group-hover:opacity-95"
+                class="mx-auto h-auto max-h-[calc(100vh-12rem)] w-auto max-w-full object-contain transition group-hover:opacity-95"
               />
             </button>
           {:else}
@@ -92,6 +92,7 @@
           <section aria-label={t(locale, 'detail.loraTitle')}>
             <h4 class="mb-2 text-sm font-semibold text-slate-900">{t(locale, 'detail.loraTitle')}</h4>
             {#if image.lora_usages.length > 0}
+              <p class="mb-2 text-xs text-slate-500">{t(locale, 'models.civitaiComputedNote')}</p>
               <div class="grid gap-2">
                 {#each image.lora_usages as usage (usage.source_node_id + '-' + usage.stack_order + '-' + usage.model_key)}
                   <LoraUsageCard

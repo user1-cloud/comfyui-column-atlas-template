@@ -230,7 +230,7 @@ def cmd_init_site(
         None, "--template-repo", help="owner/repo written to template.lock.json."
     ),
     ref: str = typer.Option(
-        "v2.1.0", "--ref", help="Template tag or commit SHA written to template.lock.json."
+        "v2.1.1", "--ref", help="Template tag or commit SHA written to template.lock.json."
     ),
     template_dir: str | None = typer.Option(
         None, "--template-dir", help="Template checkout directory."
