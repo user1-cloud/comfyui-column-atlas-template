@@ -127,6 +127,58 @@ def _power_lora_entries(node: GraphNode) -> list[tuple[str, float | None, float 
     return entries
 
 
+def _is_enabled_switch(value: Any) -> bool:
+    if value is None:
+        return True
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return bool(value)
+    return str(value).strip().lower() not in {
+        "off",
+        "false",
+        "0",
+        "no",
+        "none",
+        "disabled",
+        "disable",
+    }
+
+
+def _stacked_lora_entries(node: GraphNode) -> list[tuple[str, float | None, float | None, bool]]:
+    """Extract indexed LoRA stacks such as ComfyUI-Render / CR LoRA Stack widgets."""
+    entries: list[tuple[str, float | None, float | None, bool]] = []
+    indexes: list[tuple[int, str]] = []
+    for key in node.inputs:
+        match = re.match(r"^lora_name_(\d+)$", str(key), flags=re.IGNORECASE)
+        if match:
+            indexes.append((int(match.group(1)), match.group(1)))
+    for _, index in sorted(indexes):
+        name = node.inputs.get(f"lora_name_{index}")
+        if (
+            not isinstance(name, str)
+            or not name.strip()
+            or name.strip().lower() in {"none", "null"}
+        ):
+            continue
+        switch = node.inputs.get(f"switch_{index}", node.inputs.get(f"enabled_{index}"))
+        enabled = _is_enabled_switch(switch)
+        model_raw = node.inputs.get(
+            f"model_weight_{index}", node.inputs.get(f"strength_model_{index}")
+        )
+        clip_raw = node.inputs.get(
+            f"clip_weight_{index}", node.inputs.get(f"strength_clip_{index}")
+        )
+        strength_model = _to_float(model_raw, 1.0)
+        strength_clip = _to_float(clip_raw, None) if clip_raw is not None else strength_model
+        entries.append((name, strength_model, strength_clip, enabled))
+    return entries
+
+
+def _is_stacked_lora_node(node: GraphNode) -> bool:
+    return any(re.match(r"^lora_name_\d+$", str(key), flags=re.IGNORECASE) for key in node.inputs)
+
+
 def extract_loras(graph: NormalizedGraph) -> LoraExtractionResult:
     result = LoraExtractionResult()
     active = active_nodes(graph)
@@ -137,62 +189,60 @@ def extract_loras(graph: NormalizedGraph) -> LoraExtractionResult:
     for nid in order:
         node = graph.nodes[nid]
         lowered = node.class_type.lower()
+        entries: list[tuple[str, float | None, float | None, bool]]
         if (
             POWER_LORA_SUBSTR in lowered
             or ("power lora loader" in lowered)
             or (lowered == "powerloraloader")
         ):
-            for name, sm, sc, enabled in _power_lora_entries(node):
-                marker = marker_from_filename(name)
-                if not marker:
-                    continue
-                raw_usages.append(
-                    LoraUsage(
-                        marker=marker,
-                        normalized_marker=normalize_marker(marker),
-                        strength_model=sm,
-                        strength_clip=sc,
-                        source_node_id=nid,
-                        enabled=enabled,
-                    )
-                )
-            continue
-        if not _is_lora_loader(node.class_type):
-            continue
-        lora_input = node.inputs.get("lora_name")
-        if not isinstance(lora_input, str) or not lora_input.strip():
-            # Some loaders use lora_name_1 style keys.
-            for key, value in node.inputs.items():
-                if key.lower().startswith("lora_name") and isinstance(value, str) and value.strip():
-                    lora_input = value
-                    break
-        if not isinstance(lora_input, str) or not lora_input.strip():
-            continue
-        marker = marker_from_filename(lora_input)
-        if not marker:
-            continue
-        sm = _to_float(node.inputs.get("strength_model"), 1.0)
-        if "strength_clip" in node.inputs:
-            sc = _to_float(node.inputs.get("strength_clip"), None)
-        elif "modelonly" in lowered:
-            sc = None
+            entries = _power_lora_entries(node)
+        elif _is_stacked_lora_node(node):
+            entries = _stacked_lora_entries(node)
+        elif _is_lora_loader(node.class_type):
+            lora_input = node.inputs.get("lora_name")
+            if not isinstance(lora_input, str) or not lora_input.strip():
+                for key, value in node.inputs.items():
+                    if (
+                        key.lower().startswith("lora_name")
+                        and isinstance(value, str)
+                        and value.strip()
+                    ):
+                        lora_input = value
+                        break
+            if not isinstance(lora_input, str) or not lora_input.strip():
+                continue
+            sm = _to_float(node.inputs.get("strength_model"), 1.0)
+            if "strength_clip" in node.inputs:
+                sc = _to_float(node.inputs.get("strength_clip"), None)
+            elif "modelonly" in lowered:
+                sc = None
+            else:
+                sc = sm
+            entries = [(lora_input, sm, sc, True)]
         else:
-            sc = sm
-        raw_usages.append(
-            LoraUsage(
-                marker=marker,
-                normalized_marker=normalize_marker(marker),
-                strength_model=sm,
-                strength_clip=sc,
-                source_node_id=nid,
-                enabled=True,
+            continue
+        for name, sm, sc, enabled in entries:
+            marker = marker_from_filename(name)
+            if not marker:
+                continue
+            raw_usages.append(
+                LoraUsage(
+                    marker=marker,
+                    normalized_marker=normalize_marker(marker),
+                    strength_model=sm,
+                    strength_clip=sc,
+                    source_node_id=nid,
+                    enabled=enabled,
+                )
             )
-        )
 
-    enabled_usages = sorted(
-        (u for u in raw_usages if u.enabled),
-        key=lambda u: (rank.get(u.source_node_id, 10**9), u.marker),
-    )
+    enabled_usages = [
+        usage
+        for _, usage in sorted(
+            ((index, u) for index, u in enumerate(raw_usages) if u.enabled),
+            key=lambda pair: (rank.get(pair[1].source_node_id, 10**9), pair[0]),
+        )
+    ]
     for index, usage in enumerate(enabled_usages):
         usage.stack_order = index
     result.usages = enabled_usages

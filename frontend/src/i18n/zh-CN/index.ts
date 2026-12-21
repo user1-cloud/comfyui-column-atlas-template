@@ -8,8 +8,8 @@ const messages = {
   'locale.label': '语言',
   'locale.switchTo': '切换到 {language}',
 
-  'footer.attribution': '图片与专栏版权归原作者所有，本站仅整理公开信息并保留 B 站原链接，不声称获得额外授权。',
-  'footer.copyright': '数据来源：B 站公开专栏；原始图片与工作流不随站点发布。',
+  'footer.attribution': '图片与专栏版权归原作者所有，本站仅整理本地归档信息并保留原文链接，不声称获得额外授权。',
+  'footer.copyright': '数据来源：本地保存的 ComfyUI 专栏归档；原始图片与工作流不随站点发布。',
   'footer.template': '模板版本 {version}',
   'footer.dataSource': '查看数据完整性报告',
 
@@ -22,7 +22,7 @@ const messages = {
   'stats.modelsNotChecked': '未检查模型',
 
   'home.title': 'ComfyUI 专栏图鉴',
-  'home.subtitle': '浏览 B 站公开专栏中的 ComfyUI 工作流、提示词与 LoRA 用量。',
+  'home.subtitle': '浏览本地归档专栏中的 ComfyUI 工作流、提示词与 LoRA 用量。',
   'home.searchLabel': '搜索专栏',
   'home.searchPlaceholder': '搜索标题、作者、提示词或模型名…',
   'home.authorLabel': '按作者筛选',
@@ -44,7 +44,7 @@ const messages = {
   'detail.uid': 'UID {uid}',
   'detail.published': '发布于 {date}',
   'detail.updated': '更新于 {date}',
-  'detail.openBilibili': '在 B 站打开原文',
+  'detail.openBilibili': '打开原文',
   'detail.galleryTitle': '正文图片与工作流',
   'detail.gallerySummary': '共 {images} 张图片，其中 {workflows} 张包含有效工作流',
   'detail.noWorkflow': '未检测到工作流',
@@ -62,8 +62,8 @@ const messages = {
   'detail.loraNone': '此图片未检测到启用的 LoRA。',
   'detail.baseModels': '基础模型',
   'detail.baseModelsNone': '未检测到基础模型。',
-  'detail.originalLink': 'B 站原图链接',
-  'detail.originalNote': '原图由 B 站托管，点击后在新窗口打开外链。',
+  'detail.originalLink': '原图外链',
+  'detail.originalNote': '原图外链会在新窗口打开。',
   'detail.stackOrder': '栈顺序 {order}',
   'detail.node': '节点 {node}',
   'detail.modelDetails': '在模型总表中查看',
@@ -95,7 +95,7 @@ const messages = {
   'lightbox.prev': '上一张',
   'lightbox.next': '下一张',
   'lightbox.counter': '第 {current} / {total} 张',
-  'lightbox.original': '打开 B 站原图链接',
+  'lightbox.original': '打开原图外链',
 
   'models.title': '模型总表',
   'models.subtitle': '按模型查看本地可用性、C 站匹配状态，以及在各专栏图片中的实际用量。',
@@ -131,7 +131,8 @@ const messages = {
   'models.noResultsHint': '尝试更换关键字或筛选条件。',
   'models.fileNone': '—',
   'models.hashNone': '无',
-  'models.civitaiOpen': '在 C 站查看',
+  'models.civitaiOpen': '在 C 站搜索',
+  'models.civitaiComputedNote': '按模型名推算的搜索链接，不保证存在对应模型。',
   'models.civitaiName': '模型名',
   'models.civitaiVersion': '版本',
   'models.mobileHint': '小屏幕可横向滚动表格查看完整字段。',
@@ -143,7 +144,7 @@ const messages = {
   'status.civitai.exact': 'C 站精确匹配',
   'status.civitai.derived': 'C 站派生版本',
   'status.civitai.unmatched': 'C 站未匹配',
-  'status.civitai.not_checked': '未检查 C 站',
+  'status.civitai.not_checked': '未在线核验',
   'status.civitai.query_failed': 'C 站查询失败',
 
   'about.title': '关于本站',
@@ -168,7 +169,7 @@ const messages = {
   'report.failed': '失败',
 
   'a11y.external': '外部链接',
-  'a11y.bilibiliSource': '来源：Bilibili',
+  'a11y.bilibiliSource': '原文链接',
   'a11y.reportDetails': '查看完整性报告',
 
   'common.copy': '复制',

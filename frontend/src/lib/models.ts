@@ -32,6 +32,12 @@ export function totalWorkflowImages(cards: AtlasArticleCard[]): number {
   return cards.reduce((sum, card) => sum + card.workflow_image_count, 0);
 }
 
+/** Build a best-effort CivitAI search URL from a model marker when no verified link exists. */
+export function buildCivitaiSearchUrl(marker: string): string {
+  const query = marker.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim() || marker;
+  return `https://civitai.com/search/models?query=${encodeURIComponent(query)}&sortBy=models_v9`;
+}
+
 interface ArticleLookupEntry {
   title: string;
   images: Map<string, number>;

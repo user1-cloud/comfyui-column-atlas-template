@@ -9,7 +9,7 @@ from typing import Any
 from PIL import Image, UnidentifiedImageError
 
 # Bump when the extraction / normalization rules change so caches invalidate.
-PARSER_VERSION = "1"
+PARSER_VERSION = "2"
 
 
 @dataclass

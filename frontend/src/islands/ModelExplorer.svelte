@@ -8,6 +8,7 @@
     type ModelFilters,
   } from '@/lib/filter';
   import { describeWeights } from '@/lib/format';
+  import { buildCivitaiSearchUrl } from '@/lib/models';
   import { articlePathWithoutLocale, localizedUrl } from '@/lib/paths';
   import {
     civitaiStatusDescriptor,
@@ -157,7 +158,8 @@
           {#each filtered as model (model.model_key)}
             {@const local = localStatusDescriptor(model.local_status)}
             {@const civitai = civitaiStatusDescriptor(model.civitai_status)}
-            {@const civitaiHref = model.civitai?.version_url ?? model.civitai?.model_url ?? null}
+            {@const verifiedCivitaiHref = model.civitai?.version_url ?? model.civitai?.model_url ?? null}
+            {@const civitaiHref = verifiedCivitaiHref ?? buildCivitaiSearchUrl(model.marker)}
             {@const isOpen = Boolean(expanded[model.model_key])}
             <tr id={`model-${encodeURIComponent(model.model_key)}`} class="border-t border-atlas-border align-top">
               <td class="max-w-[240px] px-3 py-3">
@@ -173,6 +175,11 @@
                   <a href={civitaiHref} target="_blank" rel="noopener noreferrer" class="mt-1 inline-block text-xs">
                     {t(locale, 'models.civitaiOpen')} <span aria-hidden="true">↗</span>
                   </a>
+                  {#if !verifiedCivitaiHref}
+                    <p class="mt-0.5 text-[11px] leading-snug text-slate-500">
+                      {t(locale, 'models.civitaiComputedNote')}
+                    </p>
+                  {/if}
                 {/if}
               </td>
               <td class="px-3 py-3 font-mono text-xs break-all text-slate-700">{model.marker}</td>

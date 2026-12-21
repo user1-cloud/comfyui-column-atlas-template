@@ -149,8 +149,8 @@ def test_full_update_generates_valid_public_bundle(tmp_path: Path):
     assert manifest["schema_version"] == "1.0.0"
     assert manifest["site"]["locales"] == ["zh-CN", "en"]
     assert manifest["files"]["article_files"] == [
-        "articles/900000000001/1000001.json",
         "articles/900000000002/1000003.json",
+        "articles/900000000001/1000001.json",
     ]
     assert "generated_at" not in (data / "manifest.json").read_text(encoding="utf-8")
     assert (site / "build-info.json").exists()
@@ -281,7 +281,7 @@ def test_reproducible_and_incremental(tmp_path: Path):
     index = json.loads((site / "data" / "articles.index.json").read_text(encoding="utf-8"))[
         "articles"
     ]
-    assert [a["article_id"] for a in index] == ["1000001", "1000003", "1000004"]
+    assert [a["article_id"] for a in index] == ["1000004", "1000003", "1000001"]
     assert validate_site(site / "data", site / "public" / "media").ok
 
 

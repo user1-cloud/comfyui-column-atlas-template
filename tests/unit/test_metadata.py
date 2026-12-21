@@ -207,6 +207,37 @@ def test_lora_extraction_rules():
     )
 
 
+def test_cr_lora_stack_extraction():
+    prompt = {
+        "1": {
+            "class_type": "CR LoRA Stack",
+            "inputs": {
+                "lora_stack": None,
+                "switch_1": "On",
+                "lora_name_1": "dir/cr-on.safetensors",
+                "model_weight_1": 0.8,
+                "clip_weight_1": 0.6,
+                "switch_2": "Off",
+                "lora_name_2": "cr-off.safetensors",
+                "model_weight_2": 1.0,
+                "clip_weight_2": 1.0,
+                "switch_3": "On",
+                "lora_name_3": "None",
+                "model_weight_3": 1.0,
+                "clip_weight_3": 1.0,
+            },
+        },
+        "2": {"class_type": "CR Apply LoRA Stack", "inputs": {"lora_stack": ["1", 0]}},
+        "3": {"class_type": "SaveImage", "inputs": {"images": ["2", 0]}},
+    }
+    res = extract_loras(normalize_workflow(prompt))
+    assert [u.marker for u in res.usages] == ["cr-on"]
+    assert res.usages[0].strength_model == 0.8
+    assert res.usages[0].strength_clip == 0.6
+    assert res.usages[0].stack_order == 0
+    assert [u.marker for u in res.disabled] == ["cr-off"]
+
+
 def test_duplicate_lora_references_kept_separately():
     prompt = make_comfy_prompt(
         loras=[("dup-lora.safetensors", 0.8, 0.8), ("dup-lora.safetensors", 0.4, 0.4)]

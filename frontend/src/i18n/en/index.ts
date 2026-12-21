@@ -10,8 +10,8 @@ const messages: Record<keyof typeof zhCN, string> = {
   'locale.label': 'Language',
   'locale.switchTo': 'Switch to {language}',
 
-  'footer.attribution': 'All images and columns remain the property of their original authors. This site only organizes public information and keeps original Bilibili links; no additional license is claimed.',
-  'footer.copyright': 'Data source: public Bilibili columns. Original images and workflows are not published with this site.',
+  'footer.attribution': 'All images and columns remain the property of their original authors. This site only organizes the local archive and keeps original links; no additional license is claimed.',
+  'footer.copyright': 'Data source: locally archived ComfyUI columns. Original images and workflows are not published with this site.',
   'footer.template': 'Template version {version}',
   'footer.dataSource': 'View data integrity report',
 
@@ -24,7 +24,7 @@ const messages: Record<keyof typeof zhCN, string> = {
   'stats.modelsNotChecked': 'Unchecked models',
 
   'home.title': 'ComfyUI Column Atlas',
-  'home.subtitle': 'Browse ComfyUI workflows, prompts and LoRA usage found in public Bilibili columns.',
+  'home.subtitle': 'Browse ComfyUI workflows, prompts and LoRA usage found in locally archived columns.',
   'home.searchLabel': 'Search columns',
   'home.searchPlaceholder': 'Search titles, authors, prompts or model names…',
   'home.authorLabel': 'Filter by author',
@@ -46,7 +46,7 @@ const messages: Record<keyof typeof zhCN, string> = {
   'detail.uid': 'UID {uid}',
   'detail.published': 'Published {date}',
   'detail.updated': 'Updated {date}',
-  'detail.openBilibili': 'Open on Bilibili',
+  'detail.openBilibili': 'Open original article',
   'detail.galleryTitle': 'Images and workflows',
   'detail.gallerySummary': '{images} images, {workflows} with valid workflows',
   'detail.noWorkflow': 'No workflow detected',
@@ -64,8 +64,8 @@ const messages: Record<keyof typeof zhCN, string> = {
   'detail.loraNone': 'No enabled LoRA was detected for this image.',
   'detail.baseModels': 'Base models',
   'detail.baseModelsNone': 'No base model was detected.',
-  'detail.originalLink': 'Original image on Bilibili',
-  'detail.originalNote': 'Original images are hosted by Bilibili; the link opens in a new window.',
+  'detail.originalLink': 'Original image link',
+  'detail.originalNote': 'The original image link opens in a new window.',
   'detail.stackOrder': 'Stack order {order}',
   'detail.node': 'Node {node}',
   'detail.modelDetails': 'View in model index',
@@ -97,7 +97,7 @@ const messages: Record<keyof typeof zhCN, string> = {
   'lightbox.prev': 'Previous image',
   'lightbox.next': 'Next image',
   'lightbox.counter': 'Image {current} of {total}',
-  'lightbox.original': 'Open original image link on Bilibili',
+  'lightbox.original': 'Open original image link',
 
   'models.title': 'Model index',
   'models.subtitle': 'Inspect local availability, CivitAI match status, and where each model is used across column images.',
@@ -133,7 +133,8 @@ const messages: Record<keyof typeof zhCN, string> = {
   'models.noResultsHint': 'Try a different keyword or filter.',
   'models.fileNone': '—',
   'models.hashNone': 'None',
-  'models.civitaiOpen': 'Open on CivitAI',
+  'models.civitaiOpen': 'Search on CivitAI',
+  'models.civitaiComputedNote': 'Search link derived from the model name; the model is not guaranteed to exist.',
   'models.civitaiName': 'Model name',
   'models.civitaiVersion': 'Version',
   'models.mobileHint': 'Scroll the table horizontally on small screens to see every field.',
@@ -145,7 +146,7 @@ const messages: Record<keyof typeof zhCN, string> = {
   'status.civitai.exact': 'CivitAI exact match',
   'status.civitai.derived': 'CivitAI derived version',
   'status.civitai.unmatched': 'CivitAI unmatched',
-  'status.civitai.not_checked': 'CivitAI not checked',
+  'status.civitai.not_checked': 'Not verified online',
   'status.civitai.query_failed': 'CivitAI query failed',
 
   'about.title': 'About this site',
@@ -170,7 +171,7 @@ const messages: Record<keyof typeof zhCN, string> = {
   'report.failed': 'Failed',
 
   'a11y.external': 'external link',
-  'a11y.bilibiliSource': 'Source: Bilibili',
+  'a11y.bilibiliSource': 'Original link',
   'a11y.reportDetails': 'View integrity report',
 
   'common.copy': 'Copy',

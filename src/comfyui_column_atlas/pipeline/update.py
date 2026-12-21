@@ -618,6 +618,7 @@ class AtlasPipeline:
             ordered_articles = sorted(
                 published.values(),
                 key=lambda a: _article_sort_key(a.author_uid, a.published_at, a.article_id),
+                reverse=True,
             )
             author_names: dict[str, str] = {}
             for art in ordered_articles:

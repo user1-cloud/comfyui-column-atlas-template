@@ -28,7 +28,9 @@ const authors = loadAuthors(siteDir).authors;
 const summaries = loadArticlesIndex(siteDir).articles;
 const models = loadModelsIndex(siteDir).models;
 const report = loadReport(siteDir);
-const cards = buildArticleCards(summaries, authors);
+const cards = buildArticleCards(summaries, authors).sort((a, b) =>
+  (b.published_at ?? '').localeCompare(a.published_at ?? ''),
+);
 
 const searchRel = manifest.files.search[locale] ?? `search/${locale}.json`;
 const searchUrl = withBase(`data/${searchRel}`);
