@@ -12,6 +12,7 @@ from comfyui_column_atlas.collector.bilibili import (
     CollectorError,
     collect_bilibili,
     parse_article_detail,
+    parse_opus_detail,
 )
 from comfyui_column_atlas.collector.common import (
     CollectedImage,
@@ -37,6 +38,7 @@ __all__ = [
     "collect_bilibili",
     "load_parse_state",
     "parse_article_detail",
+    "parse_opus_detail",
     "pending_columns",
     "run_sync",
     "save_parse_state",

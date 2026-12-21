@@ -57,6 +57,7 @@ def upsert_column(
     published_at: str | None,
     updated_at: str | None,
     images: list[CollectedImage],
+    opus_id: str | None = None,
 ) -> str:
     """Create or update a column record, keeping parsed data of unchanged images.
 
@@ -66,6 +67,8 @@ def upsert_column(
         store.upsert_author(uid, author_name)
 
     prior = store.load_column(uid, article_id)
+    if not opus_id and prior is not None:
+        opus_id = prior.opus_id
     prior_by_url: dict[str, ImageEntry] = {}
     if prior is not None:
         for image in prior.images:
@@ -121,6 +124,7 @@ def upsert_column(
             author_uid=str(uid),
             title=title,
             url=url,
+            opus_id=opus_id,
             published_at=published_at,
             updated_at=updated_at,
             cover_image_id=cover_image_id,
@@ -143,6 +147,7 @@ def upsert_column(
         author_uid=str(uid),
         title=title,
         url=url,
+        opus_id=opus_id,
         published_at=published_at,
         updated_at=updated_at,
         cover_image_id=cover_image_id,

@@ -141,6 +141,7 @@ def collect_archive(
                 published_at=published,
                 updated_at=published,
                 images=collected,
+                opus_id=str(article.get("opus_id") or "") or None,
             )
         except Exception as exc:  # keep other columns importable
             report.errors.append(f"{ref}: {exc.__class__.__name__}")

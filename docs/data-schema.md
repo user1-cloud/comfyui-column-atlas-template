@@ -32,6 +32,7 @@ atlas export-schemas --out schemas/v2
   "author_uid": "900000000001",
   "title": "Synthetic Column",
   "url": "https://www.bilibili.com/read/cv1000001",
+  "opus_id": "2000000000000000001",
   "published_at": "2000-01-01T00:00:00+08:00",
   "updated_at": null,
   "cover_image_id": "img_001",

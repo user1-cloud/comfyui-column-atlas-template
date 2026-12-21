@@ -84,6 +84,9 @@ class ArticleDetail(SchemaModel):
     author_uid: str
     title: str
     url: str
+    # Bilibili opus (图文动态) id. cv-backed columns and pure-opus columns both
+    # carry it so the collector can tell them apart and avoid duplicates.
+    opus_id: str | None = None
     published_at: str | None = None
     updated_at: str | None = None
     cover_image_id: str | None = None

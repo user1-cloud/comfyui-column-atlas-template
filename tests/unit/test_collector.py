@@ -169,6 +169,10 @@ def test_collect_bilibili_downloads_and_registers_columns(tmp_path: Path):
                     },
                 },
             )
+        if request.url.path == "/x/polymer/web-dynamic/v1/opus/feed/space":
+            return httpx.Response(
+                200, json={"code": 0, "data": {"items": [], "has_more": False, "offset": ""}}
+            )
         if request.url.path == "/x/article/view":
             return httpx.Response(
                 200,
@@ -180,6 +184,7 @@ def test_collect_bilibili_downloads_and_registers_columns(tmp_path: Path):
                         "publish_time": 946656000,
                         "mtime": 946656000,
                         "opus": {
+                            "opus_id": 2000000000000000001,
                             "content": {
                                 "paragraphs": [
                                     {
@@ -195,7 +200,7 @@ def test_collect_bilibili_downloads_and_registers_columns(tmp_path: Path):
                                         },
                                     }
                                 ]
-                            }
+                            },
                         },
                     },
                 },
@@ -223,6 +228,7 @@ def test_collect_bilibili_downloads_and_registers_columns(tmp_path: Path):
     assert detail.images[0].original_url == "https://i0.hdslb.com/bfs/x.png"
     assert detail.images[0].width == 40 and detail.images[0].height == 30
     assert detail.images[0].prompt_entries == []
+    assert detail.opus_id == "2000000000000000001"
     # originals stored for the parser layer
     assert originals.get_existing("https://i0.hdslb.com/bfs/x.png") is not None
     assert store.load_authors().authors[0].name == "Remote Author"
@@ -240,6 +246,190 @@ def test_collect_bilibili_downloads_and_registers_columns(tmp_path: Path):
     )
     assert report2.unchanged == ["900000000001/1000001"]
     assert report2.images_downloaded == 0 and report2.images_reused == 1
+
+
+def test_collect_bilibili_includes_pure_opus_and_dedups_cv_opus(tmp_path: Path):
+    site = tmp_path / "site"
+    cfg = write_site_config(site, uids=["900000000001"])
+    paths = resolve_paths(cfg)
+    store = ColumnStore(paths.output_dir)
+    originals = OriginalStore(paths.cache_dir, paths.originals_dir)
+    img_bytes = make_png(tmp_path / "img.png", width=40, height=30)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if path == "/":
+            return httpx.Response(200, text="ok")
+        if path == "/x/frontend/finger/spi":
+            return httpx.Response(200, json={"code": 0, "data": {}})
+        if path == "/x/web-interface/nav":
+            return httpx.Response(
+                200,
+                json={
+                    "code": 0,
+                    "data": {
+                        "wbi_img": {
+                            "img_url": "https://i0.hdslb.com/bfs/wbi/7cd084941338484aae1ad9425b84077c.png",
+                            "sub_url": "https://i0.hdslb.com/bfs/wbi/4932caff0ff746eab6f01bf08b70ac45.png",
+                        }
+                    },
+                },
+            )
+        if path == "/x/space/wbi/article":
+            return httpx.Response(
+                200,
+                json={
+                    "code": 0,
+                    "data": {
+                        "count": 1,
+                        "articles": [
+                            {
+                                "id": 1000001,
+                                "title": "Remote Column",
+                                "publish_time": 946656000,
+                                "mtime": 946656000,
+                                "author": {"name": "Remote Author"},
+                            }
+                        ],
+                    },
+                },
+            )
+        if path == "/x/article/view":
+            return httpx.Response(
+                200,
+                json={
+                    "code": 0,
+                    "data": {
+                        "title": "Remote Column",
+                        "author": {"name": "Remote Author"},
+                        "publish_time": 946656000,
+                        "mtime": 946656000,
+                        "opus": {
+                            "opus_id": 2000000000000000001,
+                            "content": {
+                                "paragraphs": [
+                                    {
+                                        "para_type": 2,
+                                        "pic": {
+                                            "pics": [
+                                                {"url": "https://i0.hdslb.com/bfs/x.png", "width": 40, "height": 30}
+                                            ]
+                                        },
+                                    }
+                                ]
+                            },
+                        },
+                    },
+                },
+            )
+        if path == "/x/polymer/web-dynamic/v1/opus/feed/space":
+            assert request.url.params.get("host_mid") == "900000000001"
+            return httpx.Response(
+                200,
+                json={
+                    "code": 0,
+                    "data": {
+                        "items": [
+                            {
+                                "opus_id": "3000000000000000002",
+                                "content": "Pure Opus",
+                                "pub_time": "",
+                            },
+                            {
+                                # cv-backed opus must not become a duplicate column
+                                "opus_id": "2000000000000000001",
+                                "content": "Remote Column",
+                                "pub_time": "",
+                            },
+                        ],
+                        "has_more": False,
+                        "offset": "",
+                    },
+                },
+            )
+        if path == "/x/polymer/web-dynamic/v1/opus/detail":
+            assert request.url.params.get("id") == "3000000000000000002"
+            return httpx.Response(
+                200,
+                json={
+                    "code": 0,
+                    "data": {
+                        "item": {
+                            "id_str": "3000000000000000002",
+                            "basic": {"title": "Pure Opus - 哔哩哔哩"},
+                            "modules": [
+                                {
+                                    "module_type": "MODULE_TYPE_TITLE",
+                                    "module_title": {"title": "Pure Opus"},
+                                },
+                                {
+                                    "module_type": "MODULE_TYPE_AUTHOR",
+                                    "module_author": {
+                                        "name": "Remote Author",
+                                        "mid": 900000000001,
+                                        "pub_ts": 1797614519,
+                                    },
+                                },
+                                {
+                                    "module_type": "MODULE_TYPE_CONTENT",
+                                    "module_content": {
+                                        "paragraphs": [
+                                            {
+                                                "para_type": 2,
+                                                "pic": {
+                                                    "pics": [
+                                                        {
+                                                            "url": "http://i0.hdslb.com/bfs/p1.png@100w",
+                                                            "width": 2720,
+                                                            "height": 1536,
+                                                        }
+                                                    ]
+                                                },
+                                            },
+                                            {
+                                                "para_type": 2,
+                                                "pic": {
+                                                    "pics": [
+                                                        {
+                                                            "url": "http://i0.hdslb.com/bfs/p2.png",
+                                                            "width": 2720,
+                                                            "height": 1536,
+                                                        }
+                                                    ]
+                                                },
+                                            },
+                                        ]
+                                    },
+                                },
+                            ],
+                        }
+                    },
+                },
+            )
+        if request.url.host == "i0.hdslb.com":
+            return httpx.Response(200, content=img_bytes)
+        return httpx.Response(404)
+
+    api = BilibiliApi(
+        config=cfg.sources.bilibili, transport=httpx.MockTransport(handler), sleep=lambda _s: None
+    )
+    report = collect_bilibili(
+        config=cfg.sources.bilibili, paths=paths, store=store, originals=originals, api=api
+    )
+    assert report.errors == []
+    assert report.added == ["900000000001/1000001", "900000000001/3000000000000000002"]
+    pure = store.load_column("900000000001", "3000000000000000002")
+    assert pure is not None
+    assert pure.title == "Pure Opus"
+    assert pure.url == "https://www.bilibili.com/opus/3000000000000000002"
+    assert pure.opus_id == "3000000000000000002"
+    assert pure.published_at is not None and pure.published_at.endswith("+08:00")
+    assert [i.original_url for i in pure.images] == [
+        "https://i0.hdslb.com/bfs/p1.png",
+        "https://i0.hdslb.com/bfs/p2.png",
+    ]
+    # The cv-backed opus was deduplicated, not added as a second column.
+    assert store.load_column("900000000001", "2000000000000000001") is None
 
 
 def test_sign_wbi_is_deterministic():

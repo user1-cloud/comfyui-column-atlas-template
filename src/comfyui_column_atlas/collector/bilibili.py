@@ -7,6 +7,7 @@ optional cookie from the configured environment variable when available.
 from __future__ import annotations
 
 import hashlib
+import re
 import time
 import urllib.parse
 from datetime import datetime, timedelta, timezone
@@ -371,12 +372,100 @@ def parse_article_detail(
             if url and url not in seen:
                 seen.add(url)
                 images.append({"url": url, "width": None, "height": None})
+    opus_id_raw = opus.get("opus_id") or data.get("dyn_id_str")
     return {
         "title": title,
         "author_name": author_name,
         "published_at": published,
         "updated_at": updated,
         "url": f"https://www.bilibili.com/read/cv{cvid}",
+        "opus_id": str(opus_id_raw) if opus_id_raw else None,
+        "images": images,
+    }
+
+
+def _strip_bili_suffix(title: str) -> str:
+    return re.sub(r"\s*[-_]\s*哔哩哔哩.*$", "", title or "").strip()
+
+
+def parse_opus_detail(
+    opus_id: str, payload: dict[str, Any], feed_item: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    """Normalize a pure Bilibili opus (图文动态) detail response."""
+    data = payload.get("data") if isinstance(payload.get("data"), dict) else {}
+    item = data.get("item") if isinstance(data.get("item"), dict) else {}
+    basic = item.get("basic") if isinstance(item.get("basic"), dict) else {}
+    modules = item.get("modules") if isinstance(item.get("modules"), list) else []
+
+    def _module(module_type: str) -> dict[str, Any]:
+        for module in modules:
+            if isinstance(module, dict) and module.get("module_type") == module_type:
+                return module
+        return {}
+
+    author = _module("MODULE_TYPE_AUTHOR").get("module_author")
+    author = author if isinstance(author, dict) else {}
+    title_mod = _module("MODULE_TYPE_TITLE").get("module_title")
+    title = ""
+    if isinstance(title_mod, dict):
+        title = str(title_mod.get("text") or title_mod.get("title") or "").strip()
+    elif isinstance(title_mod, str):
+        title = title_mod.strip()
+    if not title:
+        title = _strip_bili_suffix(str(basic.get("title") or ""))
+    if (not title or re.fullmatch(r".+的动态", title)) and feed_item:
+        title = str(feed_item.get("content") or "").strip()
+    if not title:
+        title = f"opus{opus_id}"
+
+    content_mod = _module("MODULE_TYPE_CONTENT").get("module_content")
+    content_mod = content_mod if isinstance(content_mod, dict) else {}
+    images: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for para in content_mod.get("paragraphs") or []:
+        if not isinstance(para, dict) or para.get("para_type") != 2:
+            continue
+        pic_block = para.get("pic") if isinstance(para.get("pic"), dict) else {}
+        for pic in pic_block.get("pics") or []:
+            if not isinstance(pic, dict):
+                continue
+            url = _clean_url(str(pic.get("url") or ""))
+            if not url or url in seen:
+                continue
+            seen.add(url)
+            images.append(
+                {
+                    "url": url,
+                    "width": pic.get("width")
+                    if isinstance(pic.get("width"), (int, float))
+                    else None,
+                    "height": pic.get("height")
+                    if isinstance(pic.get("height"), (int, float))
+                    else None,
+                }
+            )
+    if not images and feed_item:
+        cover = feed_item.get("cover") if isinstance(feed_item.get("cover"), dict) else {}
+        url = _clean_url(str(cover.get("url") or ""))
+        if url:
+            w = cover.get("width")
+            h = cover.get("height")
+            images.append(
+                {
+                    "url": url,
+                    "width": w if isinstance(w, (int, float)) else None,
+                    "height": h if isinstance(h, (int, float)) else None,
+                }
+            )
+    published = format_timestamp(author.get("pub_ts"))
+    return {
+        "title": title,
+        "author_name": str(author.get("name") or "").strip(),
+        "author_uid": str(author.get("mid") or "").strip(),
+        "published_at": published,
+        "updated_at": published,
+        "url": f"https://www.bilibili.com/opus/{opus_id}",
+        "opus_id": str(opus_id),
         "images": images,
     }
 
@@ -408,6 +497,101 @@ class BilibiliCollector:
 
     def _raw_path(self, cvid: str) -> Path:
         return self.bili_cache / "raw" / f"cv{cvid}.json"
+
+    def _opus_list_path(self, uid: str) -> Path:
+        return self.bili_cache / "opus_list" / f"{uid}.json"
+
+    def _opus_raw_path(self, opus_id: str) -> Path:
+        return self.bili_cache / "opus" / f"{opus_id}.json"
+
+    def _api_json_retry(self, path: str, params: dict[str, Any]) -> dict[str, Any]:
+        attempts = max(5, (self.config.max_retries + 1) * 2)
+        last_error: CollectorError | None = None
+        for attempt in range(attempts):
+            try:
+                payload = self.api.get_json(path, params)
+                _raise_api_error(payload)
+                return payload
+            except CollectorError as exc:
+                last_error = exc
+                transient = exc.code == "RISK_CONTROLLED" or exc.code.startswith("API_ERROR_")
+                if not transient or attempt >= attempts - 1:
+                    break
+                if attempt % 2 == 1:
+                    self.api.refresh_session()
+                self.api._sleep(min(3 + attempt * 2, 10))
+        raise last_error or CollectorError("API_ERROR")
+
+    def fetch_opus_list(self, uid: str) -> list[dict[str, Any]]:
+        """List every opus (图文动态) of an account; cv-backed opus are included."""
+        cache_path = self._opus_list_path(uid)
+        cached_raw = read_json(cache_path)
+        seen: dict[str, dict[str, Any]] = (
+            {
+                str(i.get("opus_id")): i
+                for i in cached_raw
+                if isinstance(i, dict) and i.get("opus_id")
+            }
+            if isinstance(cached_raw, list)
+            else {}
+        )
+        try:
+            self.api.warmup()
+            got: dict[str, dict[str, Any]] = {}
+            offset = ""
+            for page in range(1, 20):
+                payload = self._api_json_retry(
+                    "/x/polymer/web-dynamic/v1/opus/feed/space",
+                    {
+                        "host_mid": str(uid),
+                        "page": page,
+                        "offset": offset,
+                        "timezone_offset": -480,
+                    },
+                )
+                data = payload.get("data") if isinstance(payload.get("data"), dict) else {}
+                items = data.get("items") or []
+                for it in items:
+                    if isinstance(it, dict) and it.get("opus_id"):
+                        got[str(it["opus_id"])] = it
+                next_offset = data.get("offset")
+                if not items or not data.get("has_more") or not next_offset:
+                    break
+                if str(next_offset) == str(offset):
+                    break
+                offset = str(next_offset)
+                self.api._sleep(0.5)
+            if got:
+                seen.update(got)
+                write_json_atomic(cache_path, list(seen.values()))
+        except CollectorError as exc:
+            self.report.errors.append(f"opus list {uid}: {exc.code} (using cached list if any)")
+            if not seen:
+                return []
+        return list(seen.values())
+
+    def fetch_opus_raw(self, opus_id: str, *, refresh: bool = False) -> dict[str, Any]:
+        path = self._opus_raw_path(opus_id)
+        cached = read_json(path)
+        cached_ok = (
+            isinstance(cached, dict)
+            and isinstance(cached.get("data"), dict)
+            and isinstance(cached["data"].get("item"), dict)
+        )
+        if cached_ok and not refresh:
+            return cached  # type: ignore[return-value]
+        try:
+            payload = self._api_json_retry(
+                "/x/polymer/web-dynamic/v1/opus/detail",
+                {"id": str(opus_id), "timezone_offset": -480},
+            )
+        except CollectorError as exc:
+            if cached_ok:
+                self.report.errors.append(f"opus {opus_id}: {exc.code} (using cached detail)")
+                return cached  # type: ignore[return-value]
+            raise
+        write_json_atomic(path, payload)
+        return payload
 
     def fetch_article_list(self, uid: str) -> list[dict[str, Any]]:
         cached_raw = read_json(self._list_cache_path(uid))
@@ -516,6 +700,94 @@ class BilibiliCollector:
             return cached
         raise last_error or CollectorError("API_ERROR")
 
+    def _download_images(
+        self, label: str, images_meta: list[dict[str, Any]]
+    ) -> list[CollectedImage]:
+        collected: list[CollectedImage] = []
+        for image_meta in images_meta:
+            url = image_meta["url"]
+            existing = self.originals.get_existing(url)
+            sha: str | None = None
+            if existing is not None:
+                sha = existing[1]
+                self.report.images_reused += 1
+            else:
+                try:
+                    data = self.api.get_bytes(url)
+                except CollectorError as exc:
+                    self.report.errors.append(f"{label}: image {exc.code} ({url[-24:]})")
+                else:
+                    try:
+                        _path, sha = self.originals.store_bytes(url, data)
+                        self.report.images_downloaded += 1
+                    except OSError:
+                        self.report.errors.append(f"{label}: image write failed")
+            collected.append(
+                CollectedImage(
+                    url=url,
+                    width=image_meta.get("width"),
+                    height=image_meta.get("height"),
+                    sha256=sha,
+                )
+            )
+        return collected
+
+    def _record_status(self, ref: str, status: str) -> None:
+        if status == "added":
+            self.report.added.append(ref)
+        elif status == "updated":
+            self.report.updated.append(ref)
+        else:
+            self.report.unchanged.append(ref)
+
+    def _collect_opus(self, uid: str, *, refresh: bool = False) -> None:
+        """Collect pure opus (图文动态) posts not already represented by a cv column."""
+        feed_items = self.fetch_opus_list(uid)
+        if not feed_items:
+            return
+        columns = self.store.load_all_columns()
+        known_opus = {c.opus_id for c in columns if c.opus_id}
+        pure_existing = {
+            c.article_id for c in columns if c.opus_id and c.opus_id == c.article_id
+        }
+        for feed_item in feed_items:
+            opus_id = str(feed_item.get("opus_id") or "")
+            if not opus_id:
+                continue
+            already = opus_id in known_opus
+            if already and not (refresh and opus_id in pure_existing):
+                continue
+            try:
+                payload = self.fetch_opus_raw(opus_id, refresh=refresh and already)
+            except CollectorError as exc:
+                self.report.errors.append(f"opus {opus_id}: {exc.code}")
+                continue
+            meta = parse_opus_detail(opus_id, payload, feed_item)
+            if not meta["images"]:
+                # Text-only dynamics are not 图文 columns; skip them instead of
+                # creating an empty column record.
+                continue
+            collected = self._download_images(f"opus {opus_id}", meta["images"])
+            ref = f"{uid}/{opus_id}"
+            try:
+                status = upsert_column(
+                    store=self.store,
+                    uid=str(uid),
+                    author_name=str(meta.get("author_name") or ""),
+                    article_id=opus_id,
+                    title=str(meta["title"]),
+                    url=str(meta["url"]),
+                    published_at=meta.get("published_at"),
+                    updated_at=meta.get("updated_at"),
+                    images=collected,
+                    opus_id=opus_id,
+                )
+            except Exception as exc:
+                self.report.errors.append(f"{ref}: {exc.__class__.__name__}")
+                continue
+            known_opus.add(opus_id)
+            self._record_status(ref, status)
+
     def collect(self, uids: list[str], *, refresh: bool = False) -> CollectorReport:
         for uid in uids:
             if not str(uid).strip():
@@ -531,33 +803,7 @@ class BilibiliCollector:
                     self.report.errors.append(f"cv{cvid}: {exc.code}")
                     continue
                 meta = parse_article_detail(cvid, payload, list_item)
-                collected: list[CollectedImage] = []
-                for image_meta in meta["images"]:
-                    url = image_meta["url"]
-                    existing = self.originals.get_existing(url)
-                    sha: str | None = None
-                    if existing is not None:
-                        sha = existing[1]
-                        self.report.images_reused += 1
-                    else:
-                        try:
-                            data = self.api.get_bytes(url)
-                        except CollectorError as exc:
-                            self.report.errors.append(f"cv{cvid}: image {exc.code} ({url[-24:]})")
-                        else:
-                            try:
-                                _path, sha = self.originals.store_bytes(url, data)
-                                self.report.images_downloaded += 1
-                            except OSError:
-                                self.report.errors.append(f"cv{cvid}: image write failed")
-                    collected.append(
-                        CollectedImage(
-                            url=url,
-                            width=image_meta.get("width"),
-                            height=image_meta.get("height"),
-                            sha256=sha,
-                        )
-                    )
+                collected = self._download_images(f"cv{cvid}", meta["images"])
                 ref = f"{uid}/{cvid}"
                 try:
                     status = upsert_column(
@@ -570,16 +816,13 @@ class BilibiliCollector:
                         published_at=meta.get("published_at"),
                         updated_at=meta.get("updated_at"),
                         images=collected,
+                        opus_id=meta.get("opus_id"),
                     )
                 except Exception as exc:
                     self.report.errors.append(f"{ref}: {exc.__class__.__name__}")
                     continue
-                if status == "added":
-                    self.report.added.append(ref)
-                elif status == "updated":
-                    self.report.updated.append(ref)
-                else:
-                    self.report.unchanged.append(ref)
+                self._record_status(ref, status)
+            self._collect_opus(str(uid), refresh=refresh)
         if self._owns_api:
             self.api.close()
         return self.report
@@ -631,5 +874,6 @@ __all__ = [
     "CollectorError",
     "collect_bilibili",
     "parse_article_detail",
+    "parse_opus_detail",
     "sign_wbi",
 ]

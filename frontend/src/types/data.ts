@@ -64,6 +64,7 @@ export interface ArticleDetail {
   author_name?: string;
   title: string;
   url: string;
+  opus_id?: string | null;
   published_at: string | null;
   updated_at: string | null;
   cover_image_id: string | null;

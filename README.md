@@ -4,7 +4,7 @@
 
 ```text
 第三层 采集层   atlas collect / atlas sync（本地手动运行）
-        抓取自己 B 站账号的专栏图文 → 下载原图到 .originals/ → 更新 data/articles/ 里的标题、时间与图片清单
+        抓取自己 B 站账号的图文（cv 专栏 + 纯 opus 图文动态）→ 下载原图到 .originals/ → 更新 data/articles/ 里的标题、时间与图片清单
             │  只给原图与专栏骨架，不解析
             ▼
 第二层 解析层   atlas parse column|all|image
@@ -22,7 +22,7 @@
 
 | 层 | 命令 | 说明 |
 | --- | --- | --- |
-| 采集 | `atlas collect` | 抓取配置 UID 的 B 站专栏图文，下载原图到 `.originals/`，更新专栏记录中的标题/时间/图片清单（不解析） |
+| 采集 | `atlas collect` | 抓取配置 UID 的 B 站图文（cv 专栏 + 纯 opus 图文动态，自动去重），下载原图到 `.originals/`，更新专栏记录中的标题/时间/图片清单（不解析） |
 | 采集 | `atlas collect --archive-root DIR` | 导入以前下载好的本地归档（`清单.json` + 专栏文件夹），同样只登记元数据和原图 |
 | 解析 | `atlas parse column UID/ARTICLE_ID [--image FILE ...]` | 解析该专栏的原图（或显式传入按顺序对应的图片文件），把结果写回该专栏 JSON |
 | 解析 | `atlas parse all [--force]` | 解析数据库中全部专栏 |
