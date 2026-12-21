@@ -55,6 +55,8 @@ export default defineConfig({
   outDir,
   publicDir,
   trailingSlash: 'always',
+  // Astro 7 默认用 JSX 规则压缩空白（'jsx'），会吞掉内联元素间的空格；保持旧版行为。
+  compressHTML: true,
   build: {
     format: 'directory',
   },

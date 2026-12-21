@@ -37,7 +37,7 @@
 
 ## 环境准备
 
-需要 Python 3.11+（推荐 3.12）、[uv](https://docs.astral.sh/uv/)、Node.js 20+ 与 pnpm。
+需要 Python 3.11+（推荐 3.12）、[uv](https://docs.astral.sh/uv/)、Node.js 22.23.4+（Astro 7 要求，推荐 24）与 pnpm。
 
 ```bash
 uv sync --extra dev
