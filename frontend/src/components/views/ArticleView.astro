@@ -61,12 +61,12 @@ const pathWithoutLocale = `articles/${detail.author_uid}/${detail.article_id}/`;
     </p>
 
     <header class="atlas-card space-y-3 p-5">
-      <h1 class="text-2xl leading-tight font-semibold tracking-tight text-slate-900 sm:text-3xl">
+      <h1 class="text-2xl leading-tight font-semibold tracking-tight text-atlas-ink sm:text-3xl">
         {detail.title}
       </h1>
-      <dl class="flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-600">
+      <dl class="flex flex-wrap gap-x-5 gap-y-2 text-sm text-atlas-muted">
         <div class="flex items-center gap-1.5">
-          <dt class="text-slate-500">{t('detail.author')}:</dt>
+          <dt class="text-atlas-faint">{t('detail.author')}:</dt>
           <dd>
             <a href={profileUrl} target="_blank" rel="noopener noreferrer" class="font-medium">
               {authorName} <span aria-hidden="true">↗</span>
@@ -74,7 +74,7 @@ const pathWithoutLocale = `articles/${detail.author_uid}/${detail.article_id}/`;
           </dd>
         </div>
         <div class="flex items-center gap-1.5">
-          <dt class="text-slate-500">{t('detail.author')}:</dt>
+          <dt class="text-atlas-faint">{t('detail.author')}:</dt>
           <dd class="font-mono text-xs">{t('detail.uid', { uid: detail.author_uid })}</dd>
         </div>
         {detail.published_at && (
@@ -101,8 +101,8 @@ const pathWithoutLocale = `articles/${detail.author_uid}/${detail.article_id}/`;
 
     <section class="space-y-3" aria-labelledby="gallery-heading">
       <div>
-        <h2 id="gallery-heading" class="text-xl font-semibold text-slate-900">{t('detail.galleryTitle')}</h2>
-        <p class="mt-1 text-sm text-slate-600">
+        <h2 id="gallery-heading" class="text-xl font-semibold text-atlas-ink">{t('detail.galleryTitle')}</h2>
+        <p class="mt-1 text-sm text-atlas-muted">
           {t('detail.gallerySummary', { images: detail.image_count })}
         </p>
       </div>

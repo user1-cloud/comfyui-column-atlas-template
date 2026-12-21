@@ -19,8 +19,8 @@ const { locale, items, secondary = [] } = Astro.props;
   {
     items.map((item) => (
       <div class="atlas-card p-4">
-        <p class="text-xs font-medium text-slate-500">{item.label}</p>
-        <p class="mt-1 text-2xl font-semibold tabular-nums text-slate-900">
+        <p class="text-xs font-medium text-atlas-faint">{item.label}</p>
+        <p class="mt-1 text-2xl font-semibold tabular-nums text-atlas-ink">
           {formatNumber(locale, item.value)}
         </p>
       </div>

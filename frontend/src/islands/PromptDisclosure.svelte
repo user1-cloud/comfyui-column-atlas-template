@@ -26,7 +26,7 @@
   <div class="flex flex-wrap items-center gap-2 px-3 py-2">
     <span class="atlas-chip">{roleLabel}</span>
     {#if nodeId}
-      <span class="text-xs text-slate-500">{t(locale, 'detail.node', { node: nodeId })}</span>
+      <span class="text-xs text-atlas-faint">{t(locale, 'detail.node', { node: nodeId })}</span>
     {/if}
     <button
       type="button"
@@ -42,10 +42,10 @@
   {#if open}
     <div id={panelId} class="space-y-2 border-t border-atlas-border px-3 py-3">
       {#if text.trim()}
-        <pre class="max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-sm bg-atlas-surface p-3 font-mono text-xs leading-relaxed text-slate-800">{text}</pre>
+        <pre class="max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-sm bg-atlas-surface p-3 font-mono text-xs leading-relaxed text-atlas-ink-soft">{text}</pre>
         <CopyButton text={text} {locale} compact />
       {:else}
-        <p class="text-sm text-slate-500">{t(locale, 'detail.promptEmpty')}</p>
+        <p class="text-sm text-atlas-faint">{t(locale, 'detail.promptEmpty')}</p>
       {/if}
     </div>
   {/if}

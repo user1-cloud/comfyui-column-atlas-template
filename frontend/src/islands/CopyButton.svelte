@@ -56,8 +56,8 @@
   class={([
     'atlas-btn shrink-0',
     compact ? 'px-2 py-1 text-xs' : 'text-xs',
-    state === 'copied' ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : '',
-    state === 'failed' ? 'border-rose-300 bg-rose-50 text-rose-800' : '',
+    state === 'copied' ? 'border-atlas-success-border bg-atlas-success-bg text-atlas-success-ink' : '',
+    state === 'failed' ? 'border-atlas-danger-border bg-atlas-danger-bg text-atlas-danger-ink' : '',
   ]).join(' ')}
   aria-live="polite"
   onclick={copy}

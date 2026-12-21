@@ -78,7 +78,7 @@
 <section class="space-y-5" aria-label={t(locale, 'home.title')}>
   <div class="atlas-card grid gap-3 p-4 md:grid-cols-[minmax(0,1fr)_220px_auto_auto] md:items-end">
     <div>
-      <label for="home-search" class="mb-1 block text-xs font-medium text-slate-600">
+      <label for="home-search" class="mb-1 block text-xs font-medium text-atlas-muted">
         {t(locale, 'home.searchLabel')}
       </label>
       <input
@@ -91,7 +91,7 @@
       />
     </div>
     <div>
-      <label for="home-author" class="mb-1 block text-xs font-medium text-slate-600">
+      <label for="home-author" class="mb-1 block text-xs font-medium text-atlas-muted">
         {t(locale, 'home.authorLabel')}
       </label>
       <SelectMenu
@@ -103,7 +103,7 @@
     </div>
     <label
       for="home-only-workflow"
-      class="flex h-9 cursor-pointer items-center gap-2 text-sm font-medium whitespace-nowrap text-slate-700 select-none"
+      class="flex h-9 cursor-pointer items-center gap-2 text-sm font-medium whitespace-nowrap text-atlas-body select-none"
     >
       <input
         id="home-only-workflow"
@@ -118,19 +118,19 @@
     </button>
   </div>
 
-  <div class="flex flex-wrap items-center gap-3 text-sm text-slate-600" aria-live="polite">
-    <span class="font-medium text-slate-800">{t(locale, 'home.results', { count: filtered.length })}</span>
+  <div class="flex flex-wrap items-center gap-3 text-sm text-atlas-muted" aria-live="polite">
+    <span class="font-medium text-atlas-ink-soft">{t(locale, 'home.results', { count: filtered.length })}</span>
     {#if searchState === 'loading'}
       <span class="atlas-chip">… {t(locale, 'home.loading')}</span>
     {:else if searchState === 'error'}
-      <span class="atlas-chip border-amber-300 bg-amber-50 text-amber-900">! {t(locale, 'home.loadFailed')}</span>
+      <span class="atlas-chip border-atlas-warning-border bg-atlas-warning-bg text-atlas-warning-ink">! {t(locale, 'home.loadFailed')}</span>
     {/if}
   </div>
 
   {#if filtered.length === 0}
     <div class="atlas-card p-8 text-center">
-      <p class="font-medium text-slate-800">{t(locale, 'home.noResults')}</p>
-      <p class="mt-1 text-sm text-slate-500">{t(locale, 'home.noResultsHint')}</p>
+      <p class="font-medium text-atlas-ink-soft">{t(locale, 'home.noResults')}</p>
+      <p class="mt-1 text-sm text-atlas-faint">{t(locale, 'home.noResultsHint')}</p>
     </div>
   {:else}
     <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -153,22 +153,22 @@
                 class="h-full w-full object-cover"
               />
             {:else}
-              <div class="flex h-full items-center justify-center text-xs text-slate-400">
+              <div class="flex h-full items-center justify-center text-xs text-atlas-subtle">
                 {t(locale, 'detail.noDerivative')}
               </div>
             {/if}
           </a>
           <div class="flex flex-1 flex-col gap-2 p-4">
             <h2 class="text-base leading-snug font-semibold">
-              <a href={localizedUrl(locale, defaultLocale, articlePathWithoutLocale(card.author_uid, card.article_id))} class="text-slate-900 no-underline hover:underline">
+              <a href={localizedUrl(locale, defaultLocale, articlePathWithoutLocale(card.author_uid, card.article_id))} class="text-atlas-ink no-underline hover:underline">
                 {card.title}
               </a>
             </h2>
-            <p class="text-xs text-slate-500">
+            <p class="text-xs text-atlas-faint">
               {card.author_name} · {t(locale, 'detail.uid', { uid: card.author_uid })}
             </p>
             {#if card.published_at}
-              <p class="text-xs text-slate-500">{t(locale, 'home.published', { date: formatDate(locale, card.published_at) })}</p>
+              <p class="text-xs text-atlas-faint">{t(locale, 'home.published', { date: formatDate(locale, card.published_at) })}</p>
             {/if}
             <div class="mt-auto flex flex-wrap gap-1.5 pt-2">
               <span class="atlas-chip">
@@ -185,7 +185,7 @@
               >
                 {t(locale, 'home.readArticle')}
               </a>
-              <a href={card.url} target="_blank" rel="noopener noreferrer" class="text-slate-500">
+              <a href={card.url} target="_blank" rel="noopener noreferrer" class="text-atlas-faint">
                 {t(locale, 'a11y.bilibiliSource')} <span aria-hidden="true">↗</span>
               </a>
             </div>

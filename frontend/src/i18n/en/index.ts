@@ -11,6 +11,9 @@ const messages: Record<keyof typeof zhCN, string> = {
   'locale.label': 'Language',
   'locale.switchTo': 'Switch to {language}',
 
+  'theme.toggleToDark': 'Switch to dark mode',
+  'theme.toggleToLight': 'Switch to light mode',
+
   'footer.attribution': 'All images and columns remain the property of their original authors. This site only organizes column and image information and keeps original links; no additional license is claimed.',
   'footer.copyright': 'Data source: column records maintained locally. Original images and workflows are not published with this site.',
   'footer.template': 'Template version {version}',

@@ -52,7 +52,7 @@
 <section class="space-y-5" aria-label={t(locale, 'models.title')}>
   <div class="atlas-card grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
     <div>
-      <label for="model-query" class="mb-1 block text-xs font-medium text-slate-600">
+      <label for="model-query" class="mb-1 block text-xs font-medium text-atlas-muted">
         {t(locale, 'models.searchLabel')}
       </label>
       <input
@@ -65,7 +65,7 @@
       />
     </div>
     <div>
-      <label for="model-author" class="mb-1 block text-xs font-medium text-slate-600">
+      <label for="model-author" class="mb-1 block text-xs font-medium text-atlas-muted">
         {t(locale, 'models.authorLabel')}
       </label>
       <SelectMenu
@@ -78,24 +78,24 @@
   </div>
 
   <div class="flex flex-wrap items-center gap-3 text-sm">
-    <span class="font-medium text-slate-800" aria-live="polite">
+    <span class="font-medium text-atlas-ink-soft" aria-live="polite">
       {t(locale, 'models.results', { count: filtered.length })}
     </span>
     <button type="button" class="atlas-btn px-2 py-1 text-xs" onclick={clearFilters} disabled={!hasFilters}>
       {t(locale, 'models.clear')}
     </button>
-    <span class="text-xs text-slate-500 md:hidden">{t(locale, 'models.mobileHint')}</span>
+    <span class="text-xs text-atlas-faint md:hidden">{t(locale, 'models.mobileHint')}</span>
   </div>
 
   {#if filtered.length === 0}
     <div class="atlas-card p-8 text-center">
-      <p class="font-medium text-slate-800">{t(locale, 'models.noResults')}</p>
-      <p class="mt-1 text-sm text-slate-500">{t(locale, 'models.noResultsHint')}</p>
+      <p class="font-medium text-atlas-ink-soft">{t(locale, 'models.noResults')}</p>
+      <p class="mt-1 text-sm text-atlas-faint">{t(locale, 'models.noResultsHint')}</p>
     </div>
   {:else}
     <div class="atlas-card overflow-x-auto">
       <table class="w-full min-w-[720px] border-collapse text-left text-sm">
-        <thead class="bg-atlas-soft text-xs text-slate-600 uppercase">
+        <thead class="bg-atlas-soft text-xs text-atlas-muted uppercase">
           <tr>
             <th scope="col" class="px-3 py-2.5 font-semibold">{t(locale, 'models.thModel')}</th>
             <th scope="col" class="px-3 py-2.5 font-semibold">{t(locale, 'models.thFile')}</th>
@@ -111,27 +111,27 @@
             {@const isOpen = Boolean(expanded[model.model_key])}
             <tr id={`model-${encodeURIComponent(model.model_key)}`} class="border-t border-atlas-border align-top">
               <td class="max-w-[240px] px-3 py-3">
-                <p class="font-semibold break-words text-slate-900">
+                <p class="font-semibold break-words text-atlas-ink">
                   {model.marker}
                 </p>
                 <a href={civitaiHref} target="_blank" rel="noopener noreferrer" class="mt-1 inline-block text-xs">
                   {hasHash ? t(locale, 'models.civitaiHashSearch') : t(locale, 'models.civitaiSearch')} <span aria-hidden="true">↗</span>
                 </a>
-                <p class="mt-0.5 text-[11px] leading-snug text-slate-500">
+                <p class="mt-0.5 text-[11px] leading-snug text-atlas-faint">
                   {hasHash ? t(locale, 'models.civitaiHashNote') : t(locale, 'models.civitaiComputedNote')}
                 </p>
               </td>
-              <td class="px-3 py-3 font-mono text-xs break-all text-slate-700">
+              <td class="px-3 py-3 font-mono text-xs break-all text-atlas-body">
                 {model.filename ?? t(locale, 'models.fileNone')}
               </td>
               <td class="px-3 py-3">
                 {#if model.sha256}
-                  <code class="text-[11px] break-all text-slate-600" title={model.sha256}>{model.sha256.slice(0, 16)}…</code>
+                  <code class="text-[11px] break-all text-atlas-muted" title={model.sha256}>{model.sha256.slice(0, 16)}…</code>
                 {:else}
-                  <span class="text-xs text-slate-500">{t(locale, 'models.hashNone')}</span>
+                  <span class="text-xs text-atlas-faint">{t(locale, 'models.hashNone')}</span>
                 {/if}
               </td>
-              <td class="px-3 py-3 text-sm tabular-nums text-slate-800">{model.usages.length}</td>
+              <td class="px-3 py-3 text-sm tabular-nums text-atlas-ink-soft">{model.usages.length}</td>
               <td class="px-3 py-3">
                 {#if model.usages.length > 0}
                   <button
@@ -149,7 +149,7 @@
                     </span>
                   </button>
                 {:else}
-                  <span class="text-xs text-slate-500">{t(locale, 'models.noUsages')}</span>
+                  <span class="text-xs text-atlas-faint">{t(locale, 'models.noUsages')}</span>
                 {/if}
               </td>
             </tr>
@@ -161,14 +161,14 @@
                       {@const weights = describeWeights(usage.strength_model, usage.strength_clip, locale)}
                       <li class="grid gap-2 rounded-md border border-atlas-border bg-atlas-surface p-3 text-xs sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto] sm:items-center">
                         <div class="min-w-0">
-                          <p class="text-slate-500">{t(locale, 'models.usageArticle')}</p>
+                          <p class="text-atlas-faint">{t(locale, 'models.usageArticle')}</p>
                           <a
                             href={localizedUrl(locale, defaultLocale, `${articlePathWithoutLocale(usage.author_uid, usage.article_id)}#image-${(usage.image_ordinal ?? 0) + 1}`)}
                             class="font-medium break-words"
                           >
                             {usage.article_title}
                           </a>
-                          <p class="mt-0.5 text-slate-500">
+                          <p class="mt-0.5 text-atlas-faint">
                             {t(locale, 'models.usageAuthor')}: {usage.author_name} · {t(locale, 'detail.uid', { uid: usage.author_uid })}
                           </p>
                         </div>
@@ -185,7 +185,7 @@
                             </span>
                           {/if}
                         </div>
-                        <div class="text-slate-600 sm:text-right">
+                        <div class="text-atlas-muted sm:text-right">
                           {#if usage.image_ordinal !== null}
                             {t(locale, 'models.imageOrdinal', { index: usage.image_ordinal + 1 })}
                           {:else}

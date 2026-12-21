@@ -87,7 +87,7 @@
 
 {#if current && index !== null}
   <div
-    class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-3 sm:p-6"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-atlas-overlay p-3 sm:p-6"
     role="presentation"
     onclick={(event) => {
       if (event.target === event.currentTarget) close();
@@ -101,7 +101,7 @@
       class="flex max-h-full w-full max-w-5xl flex-col overflow-hidden rounded-lg border border-atlas-border bg-atlas-surface shadow-xl"
     >
       <div class="flex flex-wrap items-center gap-2 border-b border-atlas-border bg-atlas-surface px-4 py-3">
-        <p class="text-sm font-medium text-slate-800">
+        <p class="text-sm font-medium text-atlas-ink-soft">
           {t(locale, 'lightbox.counter', { current: index + 1, total: images.length })}
         </p>
         <div class="ml-auto flex items-center gap-2">
@@ -135,15 +135,15 @@
             class="max-h-[70vh] w-auto max-w-full rounded-md object-contain"
           />
         {:else}
-          <p class="p-8 text-sm text-slate-500">{t(locale, 'detail.noDerivative')}</p>
+          <p class="p-8 text-sm text-atlas-faint">{t(locale, 'detail.noDerivative')}</p>
         {/if}
       </div>
-      <div class="flex flex-wrap items-center gap-3 border-t border-atlas-border bg-atlas-surface px-4 py-3 text-xs text-slate-600">
+      <div class="flex flex-wrap items-center gap-3 border-t border-atlas-border bg-atlas-surface px-4 py-3 text-xs text-atlas-muted">
         <a href={current.original_url} target="_blank" rel="noopener noreferrer" class="font-medium">
           {t(locale, 'lightbox.original')}
           <span aria-hidden="true">↗</span>
         </a>
-        <span class="text-slate-400">{t(locale, 'a11y.bilibiliSource')}</span>
+        <span class="text-atlas-subtle">{t(locale, 'a11y.bilibiliSource')}</span>
       </div>
     </div>
   </div>

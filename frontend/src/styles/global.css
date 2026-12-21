@@ -1,19 +1,112 @@
 @import "tailwindcss";
 
-@theme {
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
   --radius-sm: 0.5rem;
   --radius-md: 0.75rem;
   --radius-lg: 1rem;
   --radius-xl: 1.25rem;
-  --color-atlas-bg: #f6f7f9;
-  --color-atlas-surface: #ffffff;
-  --color-atlas-soft: #f1f4f8;
-  --color-atlas-border: #e2e8f0;
-  --color-atlas-ink: #0f172a;
-  --color-atlas-muted: #64748b;
-  --color-atlas-accent: #3b5bdb;
-  --color-atlas-accent-soft: #e7ecff;
+
+  --color-atlas-bg: var(--atlas-bg);
+  --color-atlas-surface: var(--atlas-surface);
+  --color-atlas-soft: var(--atlas-soft);
+  --color-atlas-border: var(--atlas-border);
+  --color-atlas-border-strong: var(--atlas-border-strong);
+  --color-atlas-overlay: var(--atlas-overlay);
+
+  --color-atlas-ink: var(--atlas-ink);
+  --color-atlas-ink-soft: var(--atlas-ink-soft);
+  --color-atlas-body: var(--atlas-body);
+  --color-atlas-muted: var(--atlas-muted);
+  --color-atlas-faint: var(--atlas-faint);
+  --color-atlas-subtle: var(--atlas-subtle);
+
+  --color-atlas-accent: var(--atlas-accent);
+  --color-atlas-accent-fill: var(--atlas-accent-fill);
+  --color-atlas-accent-fill-hover: var(--atlas-accent-fill-hover);
+  --color-atlas-accent-soft: var(--atlas-accent-soft);
+  --color-atlas-on-accent: var(--atlas-on-accent);
+
+  --color-atlas-success-bg: var(--atlas-success-bg);
+  --color-atlas-success-border: var(--atlas-success-border);
+  --color-atlas-success-ink: var(--atlas-success-ink);
+  --color-atlas-danger-bg: var(--atlas-danger-bg);
+  --color-atlas-danger-border: var(--atlas-danger-border);
+  --color-atlas-danger-ink: var(--atlas-danger-ink);
+  --color-atlas-warning-bg: var(--atlas-warning-bg);
+  --color-atlas-warning-border: var(--atlas-warning-border);
+  --color-atlas-warning-ink: var(--atlas-warning-ink);
+
   --font-sans: "Inter", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: light;
+
+  --atlas-bg: #f6f7f9;
+  --atlas-surface: #ffffff;
+  --atlas-soft: #f1f4f8;
+  --atlas-border: #e2e8f0;
+  --atlas-border-strong: #cbd5e1;
+  --atlas-overlay: rgba(15, 23, 42, 0.6);
+
+  --atlas-ink: #0f172a;
+  --atlas-ink-soft: #1e293b;
+  --atlas-body: #334155;
+  --atlas-muted: #475569;
+  --atlas-faint: #64748b;
+  --atlas-subtle: #94a3b8;
+
+  --atlas-accent: #3b5bdb;
+  --atlas-accent-fill: #3b5bdb;
+  --atlas-accent-fill-hover: #4338ca;
+  --atlas-accent-soft: #e7ecff;
+  --atlas-on-accent: #ffffff;
+
+  --atlas-success-bg: #ecfdf5;
+  --atlas-success-border: #6ee7b7;
+  --atlas-success-ink: #065f46;
+  --atlas-danger-bg: #fff1f2;
+  --atlas-danger-border: #fda4af;
+  --atlas-danger-ink: #9f1239;
+  --atlas-warning-bg: #fffbeb;
+  --atlas-warning-border: #fcd34d;
+  --atlas-warning-ink: #78350f;
+}
+
+html.dark {
+  color-scheme: dark;
+
+  --atlas-bg: #0b1120;
+  --atlas-surface: #121a2b;
+  --atlas-soft: #1a2438;
+  --atlas-border: #273449;
+  --atlas-border-strong: #3a4a63;
+  --atlas-overlay: rgba(2, 6, 16, 0.72);
+
+  --atlas-ink: #f1f5f9;
+  --atlas-ink-soft: #e2e8f0;
+  --atlas-body: #cbd5e1;
+  --atlas-muted: #a3b1c6;
+  --atlas-faint: #8796ac;
+  --atlas-subtle: #66758c;
+
+  --atlas-accent: #8ea2ff;
+  --atlas-accent-fill: #4263eb;
+  --atlas-accent-fill-hover: #5c7cfa;
+  --atlas-accent-soft: #1e2a4f;
+  --atlas-on-accent: #ffffff;
+
+  --atlas-success-bg: #0c2a22;
+  --atlas-success-border: #1f6f5c;
+  --atlas-success-ink: #6ee7b7;
+  --atlas-danger-bg: #2c1218;
+  --atlas-danger-border: #7a2e40;
+  --atlas-danger-ink: #fda4af;
+  --atlas-warning-bg: #2a1f0a;
+  --atlas-warning-border: #7c5a14;
+  --atlas-warning-ink: #fcd34d;
 }
 
 @layer base {
@@ -30,7 +123,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-atlas-accent);
+    outline: 2px solid var(--atlas-accent);
     outline-offset: 2px;
   }
 }
@@ -41,23 +134,23 @@
   }
 
   .atlas-chip {
-    @apply inline-flex items-center gap-1 rounded-sm border border-atlas-border bg-atlas-soft px-2 py-0.5 text-xs font-medium text-slate-700;
+    @apply inline-flex items-center gap-1 rounded-sm border border-atlas-border bg-atlas-soft px-2 py-0.5 text-xs font-medium text-atlas-body;
   }
 
   .atlas-btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-md border border-atlas-border bg-atlas-surface px-3 py-1.5 text-sm font-medium text-slate-800 transition hover:bg-atlas-soft disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-md border border-atlas-border bg-atlas-surface px-3 py-1.5 text-sm font-medium text-atlas-ink-soft transition hover:bg-atlas-soft disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .atlas-btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-md border border-atlas-accent bg-atlas-accent px-3 py-1.5 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-md border border-atlas-accent-fill bg-atlas-accent-fill px-3 py-1.5 text-sm font-medium text-atlas-on-accent transition hover:bg-atlas-accent-fill-hover disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .atlas-input {
-    @apply w-full rounded-md border border-atlas-border bg-atlas-surface px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-atlas-accent focus:outline-none;
+    @apply w-full rounded-md border border-atlas-border bg-atlas-surface px-3 py-2 text-sm text-atlas-ink placeholder:text-atlas-subtle focus:border-atlas-accent focus:outline-none;
   }
 
   .atlas-select-trigger {
-    @apply flex w-full items-center justify-between gap-2 rounded-md border border-atlas-border bg-atlas-surface px-3 py-2 text-left text-sm text-slate-900 transition hover:border-slate-300 focus:border-atlas-accent focus:outline-none;
+    @apply flex w-full items-center justify-between gap-2 rounded-md border border-atlas-border bg-atlas-surface px-3 py-2 text-left text-sm text-atlas-ink transition hover:border-atlas-border-strong focus:border-atlas-accent focus:outline-none;
   }
 
   .atlas-select-menu {
@@ -65,11 +158,11 @@
   }
 
   .atlas-select-option {
-    @apply flex w-full cursor-pointer items-center justify-between gap-2 rounded-sm px-2.5 py-1.5 text-left text-sm text-slate-700 no-underline transition-colors;
+    @apply flex w-full cursor-pointer items-center justify-between gap-2 rounded-sm px-2.5 py-1.5 text-left text-sm text-atlas-body no-underline transition-colors;
   }
 
   .atlas-select-option.is-active {
-    @apply bg-atlas-soft text-slate-900;
+    @apply bg-atlas-soft text-atlas-ink;
   }
 
   .atlas-select-option.is-selected {
@@ -89,11 +182,11 @@
   }
 
   .atlas-prose p {
-    @apply my-3 leading-7 text-slate-700;
+    @apply my-3 leading-7 text-atlas-body;
   }
 
   .atlas-prose ul {
-    @apply my-3 list-disc space-y-1 pl-6 text-slate-700;
+    @apply my-3 list-disc space-y-1 pl-6 text-atlas-body;
   }
 
   .atlas-prose a {

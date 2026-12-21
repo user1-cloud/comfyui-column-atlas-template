@@ -94,7 +94,7 @@
   >
     <span class="truncate">{selected?.label ?? ''}</span>
     <svg
-      class={open ? 'h-4 w-4 shrink-0 rotate-180 text-slate-500 transition-transform' : 'h-4 w-4 shrink-0 text-slate-500 transition-transform'}
+      class={open ? 'h-4 w-4 shrink-0 rotate-180 text-atlas-faint transition-transform' : 'h-4 w-4 shrink-0 text-atlas-faint transition-transform'}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"

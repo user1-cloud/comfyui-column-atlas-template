@@ -19,14 +19,14 @@
 </script>
 
 <div class="space-y-4">
-  <p class="text-sm text-slate-500">{t(locale, 'image.dialogHint')}</p>
+  <p class="text-sm text-atlas-faint">{t(locale, 'image.dialogHint')}</p>
   {#each images as image, i (image.image_id)}
     {@const preview = image.derivatives?.preview ?? null}
     {@const thumb = image.derivatives?.thumbnail ?? null}
     {@const shown = preview ?? thumb}
     <figure class="atlas-card" id={`image-${image.ordinal + 1}`}>
       <div class="flex flex-wrap items-center gap-2 border-b border-atlas-border px-4 py-3">
-        <h3 class="text-sm font-semibold text-slate-900">
+        <h3 class="text-sm font-semibold text-atlas-ink">
           {t(locale, 'models.imageOrdinal', { index: image.ordinal + 1 })}
         </h3>
       </div>
@@ -51,11 +51,11 @@
               />
             </button>
           {:else}
-            <div class="flex h-40 items-center justify-center rounded-md border border-dashed border-atlas-border bg-atlas-soft text-sm text-slate-500">
+            <div class="flex h-40 items-center justify-center rounded-md border border-dashed border-atlas-border bg-atlas-soft text-sm text-atlas-faint">
               {t(locale, 'detail.noDerivative')}
             </div>
           {/if}
-          <div class="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+          <div class="flex flex-wrap items-center gap-2 text-xs text-atlas-muted">
             <a
               href={image.original_url}
               target="_blank"
@@ -65,14 +65,14 @@
               <span aria-hidden="true">↗</span>
               <span>{t(locale, 'detail.originalLink')}</span>
             </a>
-            <span class="text-slate-400">{t(locale, 'a11y.bilibiliSource')}</span>
+            <span class="text-atlas-subtle">{t(locale, 'a11y.bilibiliSource')}</span>
           </div>
-          <p class="text-xs text-slate-500">{t(locale, 'detail.originalNote')}</p>
+          <p class="text-xs text-atlas-faint">{t(locale, 'detail.originalNote')}</p>
         </div>
 
         <div class="space-y-4">
           <section aria-label={t(locale, 'detail.promptTitle')}>
-            <h4 class="mb-2 text-sm font-semibold text-slate-900">{t(locale, 'detail.promptTitle')}</h4>
+            <h4 class="mb-2 text-sm font-semibold text-atlas-ink">{t(locale, 'detail.promptTitle')}</h4>
             {#if image.prompt_entries.length > 0}
               <div class="space-y-2">
                 {#each image.prompt_entries as entry, entryIndex (`${entry.role}-${entry.source_node_id}-${entryIndex}`)}
@@ -85,14 +85,14 @@
                 {/each}
               </div>
             {:else}
-              <p class="text-sm text-slate-500">{t(locale, 'detail.promptNone')}</p>
+              <p class="text-sm text-atlas-faint">{t(locale, 'detail.promptNone')}</p>
             {/if}
           </section>
 
           <section aria-label={t(locale, 'detail.loraTitle')}>
-            <h4 class="mb-2 text-sm font-semibold text-slate-900">{t(locale, 'detail.loraTitle')}</h4>
+            <h4 class="mb-2 text-sm font-semibold text-atlas-ink">{t(locale, 'detail.loraTitle')}</h4>
             {#if image.lora_usages.length > 0}
-              <p class="mb-2 text-xs text-slate-500">{t(locale, 'models.civitaiComputedNote')}</p>
+              <p class="mb-2 text-xs text-atlas-faint">{t(locale, 'models.civitaiComputedNote')}</p>
               <div class="grid gap-2">
                 {#each image.lora_usages as usage (usage.source_node_id + '-' + usage.stack_order + '-' + usage.model_key)}
                   <LoraUsageCard
@@ -104,23 +104,23 @@
                 {/each}
               </div>
             {:else}
-              <p class="text-sm text-slate-500">{t(locale, 'detail.loraNone')}</p>
+              <p class="text-sm text-atlas-faint">{t(locale, 'detail.loraNone')}</p>
             {/if}
           </section>
 
           <section aria-label={t(locale, 'detail.baseModels')}>
-            <h4 class="mb-2 text-sm font-semibold text-slate-900">{t(locale, 'detail.baseModels')}</h4>
+            <h4 class="mb-2 text-sm font-semibold text-atlas-ink">{t(locale, 'detail.baseModels')}</h4>
             {#if image.base_models.length > 0}
               <ul class="flex flex-wrap gap-2">
                 {#each image.base_models as model (`${model.kind}-${model.name}`)}
                   <li class="atlas-chip bg-atlas-soft">
-                    <span class="text-slate-500">{model.kind}</span>
-                    <span class="font-mono text-slate-800 break-all">{model.name}</span>
+                    <span class="text-atlas-faint">{model.kind}</span>
+                    <span class="font-mono text-atlas-ink-soft break-all">{model.name}</span>
                   </li>
                 {/each}
               </ul>
             {:else}
-              <p class="text-sm text-slate-500">{t(locale, 'detail.baseModelsNone')}</p>
+              <p class="text-sm text-atlas-faint">{t(locale, 'detail.baseModelsNone')}</p>
             {/if}
           </section>
         </div>

@@ -13,7 +13,7 @@ const t = getMessages(locale);
 ---
 
 <footer class="mt-16 border-t border-atlas-border bg-atlas-surface">
-  <div class="mx-auto grid max-w-6xl gap-4 px-4 py-8 text-sm text-slate-600 sm:px-6 md:grid-cols-2">
+  <div class="mx-auto grid max-w-6xl gap-4 px-4 py-8 text-sm text-atlas-muted sm:px-6 md:grid-cols-2">
     <div class="space-y-2">
       <p>{t['footer.attribution']}</p>
       <p>{t['footer.copyright']}</p>
@@ -22,7 +22,7 @@ const t = getMessages(locale);
       <p>
         <a href={localizedUrl(locale, defaultLocale, 'about/')}>{t['nav.about']}</a>
       </p>
-      {templateVersion && <p class="text-xs text-slate-500">{t['footer.template'].replace('{version}', templateVersion)}</p>}
+      {templateVersion && <p class="text-xs text-atlas-faint">{t['footer.template'].replace('{version}', templateVersion)}</p>}
     </div>
   </div>
 </footer>

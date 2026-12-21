@@ -1,6 +1,7 @@
 ---
 import Navigation from './Navigation.astro';
 import LocaleSwitch from './LocaleSwitch.astro';
+import ThemeToggle from './ThemeToggle.astro';
 import { localizedUrl } from '@/lib/paths';
 
 interface Props {
@@ -19,15 +20,16 @@ const { locale, defaultLocale, locales, pathWithoutLocale = '', title, current }
   <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
     <a
       href={localizedUrl(locale, defaultLocale, '')}
-      class="text-base font-semibold tracking-tight text-slate-900 no-underline"
+      class="text-base font-semibold tracking-tight text-atlas-ink no-underline"
     >
       {title}
     </a>
     <div class="order-3 w-full sm:order-none sm:w-auto sm:flex-1">
       <Navigation locale={locale} defaultLocale={defaultLocale} pathWithoutLocale={pathWithoutLocale} current={current} />
     </div>
-    <div class="ml-auto">
+    <div class="ml-auto flex items-center gap-2">
       <LocaleSwitch locale={locale} defaultLocale={defaultLocale} locales={locales} pathWithoutLocale={pathWithoutLocale} />
+      <ThemeToggle locale={locale} />
     </div>
   </div>
 </header>

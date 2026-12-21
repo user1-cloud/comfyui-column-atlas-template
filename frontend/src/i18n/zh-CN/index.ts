@@ -9,6 +9,9 @@ const messages = {
   'locale.label': '语言',
   'locale.switchTo': '切换到 {language}',
 
+  'theme.toggleToDark': '切换到深色模式',
+  'theme.toggleToLight': '切换到浅色模式',
+
   'footer.attribution': '图片与专栏版权归原作者所有，本站仅整理专栏与图片信息并保留原文链接，不声称获得额外授权。',
   'footer.copyright': '数据来源：维护者本地整理的专栏记录；原始图片与工作流不随站点发布。',
   'footer.template': '模板版本 {version}',

@@ -1,0 +1,78 @@
+---
+import { getMessages } from '@/i18n';
+
+interface Props {
+  locale: string;
+}
+
+const { locale } = Astro.props;
+const t = getMessages(locale);
+---
+
+<button
+  type="button"
+  data-theme-toggle
+  class="atlas-btn h-7 px-2 py-1 text-xs"
+  aria-label={t['theme.toggleToDark']}
+  aria-pressed="false"
+  title={t['theme.toggleToDark']}
+  data-label-to-dark={t['theme.toggleToDark']}
+  data-label-to-light={t['theme.toggleToLight']}
+>
+  <span class="text-sm leading-none dark:hidden" aria-hidden="true">☾</span>
+  <span class="hidden text-sm leading-none dark:inline" aria-hidden="true">☀</span>
+</button>
+
+<script>
+  const STORAGE_KEY = 'atlas-theme';
+  const root = document.documentElement;
+  const media = window.matchMedia('(prefers-color-scheme: dark)');
+  const buttons = document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]');
+
+  function isDark(): boolean {
+    return root.classList.contains('dark');
+  }
+
+  function readStored(): string | null {
+    try {
+      return localStorage.getItem(STORAGE_KEY);
+    } catch {
+      return null;
+    }
+  }
+
+  function syncButtons(): void {
+    const dark = isDark();
+    const labelKey = dark ? 'labelToLight' : 'labelToDark';
+    for (const button of buttons) {
+      const label = button.dataset[labelKey] ?? '';
+      if (label) {
+        button.setAttribute('aria-label', label);
+        button.setAttribute('title', label);
+      }
+      button.setAttribute('aria-pressed', String(dark));
+    }
+  }
+
+  function applyTheme(dark: boolean, persist: boolean): void {
+    root.classList.toggle('dark', dark);
+    if (persist) {
+      try {
+        localStorage.setItem(STORAGE_KEY, dark ? 'dark' : 'light');
+      } catch {
+        /* ignore storage failures */
+      }
+    }
+    syncButtons();
+  }
+
+  for (const button of buttons) {
+    button.addEventListener('click', () => applyTheme(!isDark(), true));
+  }
+
+  media.addEventListener('change', (event) => {
+    if (readStored() === null) applyTheme(event.matches, false);
+  });
+
+  syncButtons();
+</script>

@@ -28,9 +28,9 @@
 <article class="rounded-md border border-atlas-border bg-atlas-soft/50 px-3 py-2.5" aria-label={marker}>
   <div class="flex flex-wrap items-start justify-between gap-x-2 gap-y-0.5">
     <div class="min-w-0">
-      <h4 class="text-sm leading-snug font-semibold break-all text-slate-900">{marker}</h4>
+      <h4 class="text-sm leading-snug font-semibold break-all text-atlas-ink">{marker}</h4>
       {#if filename}
-        <p class="mt-0.5 font-mono text-[11px] leading-snug break-all text-slate-500">{filename}</p>
+        <p class="mt-0.5 font-mono text-[11px] leading-snug break-all text-atlas-faint">{filename}</p>
       {/if}
     </div>
     <a href={modelHref} class="shrink-0 text-xs font-medium">
@@ -54,20 +54,20 @@
     </a>
     {#if sha256}
       <details class="group/sha min-w-0 open:basis-full">
-        <summary class="inline-flex cursor-pointer list-none items-center gap-1 text-slate-500 hover:text-slate-700">
-          <span class="font-medium text-slate-600">{t(locale, 'models.thHash')}</span>
+        <summary class="inline-flex cursor-pointer list-none items-center gap-1 text-atlas-faint hover:text-atlas-body">
+          <span class="font-medium text-atlas-muted">{t(locale, 'models.thHash')}</span>
           <span aria-hidden="true" class="inline-block transition-transform group-open/sha:rotate-90">▸</span>
         </summary>
-        <code class="mt-1 block break-all rounded-sm bg-atlas-surface px-2 py-1 font-mono text-[11px] leading-snug text-slate-600">{sha256}</code>
+        <code class="mt-1 block break-all rounded-sm bg-atlas-surface px-2 py-1 font-mono text-[11px] leading-snug text-atlas-muted">{sha256}</code>
       </details>
     {:else}
-      <span class="text-slate-500">
-        <span class="font-medium text-slate-600">{t(locale, 'models.thHash')}:</span>
+      <span class="text-atlas-faint">
+        <span class="font-medium text-atlas-muted">{t(locale, 'models.thHash')}:</span>
         {t(locale, 'models.hashNone')}
       </span>
     {/if}
   </div>
-  <p class="mt-1 text-[11px] leading-snug text-slate-500">
+  <p class="mt-1 text-[11px] leading-snug text-atlas-faint">
     {hasHash ? t(locale, 'models.civitaiHashNote') : t(locale, 'models.civitaiComputedNote')}
   </p>
 </article>
