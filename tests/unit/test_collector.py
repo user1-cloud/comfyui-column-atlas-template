@@ -149,6 +149,10 @@ def test_collect_bilibili_downloads_and_registers_columns(tmp_path: Path):
                     },
                 },
             )
+        if request.url.path == "/x/space/wbi/arc/search":
+            return httpx.Response(
+                200, json={"code": 0, "data": {"page": {"count": 0}, "list": {"vlist": []}}}
+            )
         if request.url.path == "/x/space/wbi/article":
             assert request.url.params.get("mid") == "900000000001"
             return httpx.Response(
@@ -278,6 +282,10 @@ def test_collect_bilibili_includes_pure_opus_and_dedups_cv_opus(tmp_path: Path):
                         }
                     },
                 },
+            )
+        if path == "/x/space/wbi/arc/search":
+            return httpx.Response(
+                200, json={"code": 0, "data": {"page": {"count": 0}, "list": {"vlist": []}}}
             )
         if path == "/x/space/wbi/article":
             return httpx.Response(
@@ -466,6 +474,10 @@ def test_collect_bilibili_collects_all_dynamic_types(tmp_path: Path):
                         }
                     },
                 },
+            )
+        if path == "/x/space/wbi/arc/search":
+            return httpx.Response(
+                200, json={"code": 0, "data": {"page": {"count": 0}, "list": {"vlist": []}}}
             )
         if path == "/x/space/wbi/article":
             return httpx.Response(200, json={"code": 0, "data": {"count": 0, "articles": []}})

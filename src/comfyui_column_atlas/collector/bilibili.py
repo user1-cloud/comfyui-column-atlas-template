@@ -745,6 +745,57 @@ class BilibiliCollector:
                 return []
         return list(seen.values())
 
+    def fetch_video_list(self, uid: str) -> list[dict[str, Any]]:
+        """List all uploads of an account (fills older videos absent from the dynamics feed)."""
+        try:
+            self.api.warmup()
+            got: list[dict[str, Any]] = []
+            seen: set[str] = set()
+            total: int | None = None
+            for page in range(1, 20):
+                payload: dict[str, Any] | None = None
+                for attempt in range(4):
+                    try:
+                        payload = self.api.wbi_get_json(
+                            "/x/space/wbi/arc/search",
+                            {"mid": str(uid), "ps": self.config.page_size, "pn": page, "order": "pubdate"},
+                            referer=f"https://space.bilibili.com/{uid}/video",
+                        )
+                        _raise_api_error(payload)
+                        break
+                    except CollectorError as exc:
+                        transient = exc.code == "RISK_CONTROLLED" or exc.code.startswith(
+                            "API_ERROR_"
+                        )
+                        if not transient or attempt == 3:
+                            raise
+                        if attempt % 2 == 1:
+                            self.api.refresh_session()
+                        self.api._sleep(min(4 + attempt * 2, 16))
+                if payload is None:
+                    break
+                data = payload.get("data") if isinstance(payload.get("data"), dict) else {}
+                page_info = data.get("page") if isinstance(data.get("page"), dict) else {}
+                if isinstance(page_info.get("count"), int):
+                    total = page_info["count"]
+                vlist = ((data.get("list") or {}).get("vlist") or []) if isinstance(data.get("list"), dict) else []
+                added = 0
+                for item in vlist:
+                    if isinstance(item, dict) and item.get("bvid") and str(item["bvid"]) not in seen:
+                        seen.add(str(item["bvid"]))
+                        got.append(item)
+                        added += 1
+                if not vlist or added == 0:
+                    break
+                if total is not None and len(got) >= total:
+                    break
+                if len(vlist) < self.config.page_size:
+                    break
+            return got
+        except CollectorError as exc:
+            self.report.errors.append(f"video list {uid}: {exc.code}")
+            return []
+
     def fetch_opus_list(self, uid: str) -> list[dict[str, Any]]:
         """List every opus (图文动态) of an account; cv-backed opus are included."""
         cache_path = self._opus_list_path(uid)
@@ -1035,6 +1086,59 @@ class BilibiliCollector:
                 known_opus.add(opus_id)
             self._record_status(ref, status)
 
+    def _collect_videos(self, uid: str, *, refresh: bool = False) -> None:
+        """Supplement: older uploads that predate the space dynamics feed."""
+        items = self.fetch_video_list(uid)
+        if not items:
+            return
+        authors = {a.uid: a.name for a in self.store.load_authors().authors}
+        author_name = authors.get(str(uid), "")
+        columns = self.store.load_all_columns()
+        known_urls = {c.url for c in columns if c.author_uid == str(uid)}
+        known_articles = {c.article_id for c in columns if c.author_uid == str(uid)}
+        for item in items:
+            bvid = str(item.get("bvid") or "")
+            if not bvid:
+                continue
+            url = f"https://www.bilibili.com/video/{bvid}"
+            if url in known_urls or bvid in known_articles:
+                if not refresh or bvid not in known_articles:
+                    continue
+            title = str(item.get("title") or "").strip() or f"视频 {bvid}"
+            meta = {
+                "title": title,
+                "author_name": author_name,
+                "published_at": format_timestamp(item.get("created")),
+                "updated_at": format_timestamp(item.get("created")),
+                "url": url,
+                "images": [
+                    {"url": _clean_url(str(item.get("pic") or "")), "width": None, "height": None}
+                ]
+                if item.get("pic")
+                else [],
+            }
+            collected = self._download_images(f"video {bvid}", meta["images"])
+            ref = f"{uid}/{bvid}"
+            try:
+                status = upsert_column(
+                    store=self.store,
+                    uid=str(uid),
+                    author_name=author_name,
+                    article_id=bvid,
+                    title=title,
+                    url=url,
+                    published_at=meta["published_at"],
+                    updated_at=meta["updated_at"],
+                    images=collected,
+                    opus_id=None,
+                )
+            except Exception as exc:
+                self.report.errors.append(f"{ref}: {exc.__class__.__name__}")
+                continue
+            known_urls.add(url)
+            known_articles.add(bvid)
+            self._record_status(ref, status)
+
     def _collect_opus(self, uid: str, *, refresh: bool = False) -> None:
         """Supplement: older pure opus (图文动态) missing from the dynamics feed."""
         feed_items = self.fetch_opus_list(uid)
@@ -1115,6 +1219,7 @@ class BilibiliCollector:
                 self._record_status(ref, status)
             self._collect_dynamics(str(uid), refresh=refresh)
             self._collect_opus(str(uid), refresh=refresh)
+            self._collect_videos(str(uid), refresh=refresh)
         if self._owns_api:
             self.api.close()
         return self.report
