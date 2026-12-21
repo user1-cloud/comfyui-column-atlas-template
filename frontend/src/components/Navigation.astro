@@ -1,0 +1,43 @@
+---
+import { getMessages } from '@/i18n';
+import { localizedUrl } from '@/lib/paths';
+
+interface Props {
+  locale: string;
+  defaultLocale: string;
+  pathWithoutLocale?: string;
+  current: 'home' | 'models' | 'about' | 'article';
+}
+
+const { locale, defaultLocale, current } = Astro.props;
+const t = getMessages(locale);
+const linkFor = (path: string) => localizedUrl(locale, defaultLocale, path);
+
+const items = [
+  { key: 'home', label: t['nav.home'], href: linkFor('') },
+  { key: 'models', label: t['nav.models'], href: linkFor('models/') },
+  { key: 'about', label: t['nav.about'], href: linkFor('about/') },
+];
+---
+
+<nav aria-label={t['nav.primaryLabel']} class="flex flex-wrap items-center gap-1 sm:gap-2">
+  {
+    items.map((item) => {
+      const active = current === item.key || (current === 'article' && item.key === 'home');
+      return (
+        <a
+          href={item.href}
+          aria-current={active ? 'page' : undefined}
+          class:list={[
+            'rounded-md px-3 py-1.5 text-sm font-medium no-underline transition',
+            active
+              ? 'bg-atlas-accent-soft text-atlas-accent'
+              : 'text-slate-600 hover:bg-atlas-soft hover:text-slate-900',
+          ]}
+        >
+          {item.label}
+        </a>
+      );
+    })
+  }
+</nav>

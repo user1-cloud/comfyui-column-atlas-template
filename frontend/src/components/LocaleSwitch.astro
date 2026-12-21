@@ -1,0 +1,40 @@
+---
+import { localeNames, getMessages } from '@/i18n';
+import { localizedUrl } from '@/lib/paths';
+
+interface Props {
+  locale: string;
+  defaultLocale: string;
+  locales: string[];
+  pathWithoutLocale?: string;
+}
+
+const { locale, defaultLocale, locales, pathWithoutLocale = '' } = Astro.props;
+const t = getMessages(locale);
+---
+
+<div class="flex items-center gap-1" role="group" aria-label={t['locale.label']}>
+  {
+    locales.map((loc) => {
+      const name = localeNames[loc] ?? loc;
+      const active = loc === locale;
+      return (
+        <a
+          href={localizedUrl(loc, defaultLocale, pathWithoutLocale)}
+          hreflang={loc}
+          lang={loc}
+          aria-label={t['locale.switchTo'].replace('{language}', name)}
+          aria-current={active ? 'true' : undefined}
+          class:list={[
+            'rounded-md border px-2 py-1 text-xs font-medium no-underline transition',
+            active
+              ? 'border-atlas-accent bg-atlas-accent-soft text-atlas-accent'
+              : 'border-atlas-border bg-atlas-surface text-slate-600 hover:bg-atlas-soft',
+          ]}
+        >
+          {name}
+        </a>
+      );
+    })
+  }
+</div>

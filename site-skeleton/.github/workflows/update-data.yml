@@ -1,0 +1,111 @@
+name: update-data
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 2 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout site repository
+        uses: actions/checkout@v4
+
+      - name: Read template lock
+        id: lock
+        run: |
+          set -euo pipefail
+          repository=$(jq -r '.repository' template.lock.json)
+          ref=$(jq -r '.ref' template.lock.json)
+          test -n "$repository" && test "$repository" != "null"
+          test -n "$ref" && test "$ref" != "null"
+          echo "repository=$repository" >> "$GITHUB_OUTPUT"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout locked template
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ steps.lock.outputs.repository }}
+          ref: ${{ steps.lock.outputs.ref }}
+          path: .atlas-template
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Install template CLI
+        run: uv pip install --system -e ./.atlas-template
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: "12.3.4"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: .atlas-template/frontend/pnpm-lock.yaml
+
+      - name: Install frontend dependencies
+        run: pnpm --dir .atlas-template/frontend install --frozen-lockfile
+
+      - name: Restore transient HTTP and original caches
+        uses: actions/cache@v4
+        with:
+          path: |
+            .cache
+            .originals
+          key: atlas-cache-${{ runner.os }}-${{ hashFiles('atlas.yaml', 'template.lock.json') }}-${{ github.run_id }}
+          restore-keys: |
+            atlas-cache-${{ runner.os }}-${{ hashFiles('atlas.yaml', 'template.lock.json') }}-
+            atlas-cache-${{ runner.os }}-
+
+      - name: Update data
+        env:
+          BILIBILI_COOKIE: ${{ secrets.BILIBILI_COOKIE }}
+          CIVITAI_TOKEN: ${{ secrets.CIVITAI_TOKEN }}
+        run: atlas update --config atlas.yaml
+
+      - name: Validate public data
+        run: atlas validate --config atlas.yaml
+
+      - name: Run frontend tests
+        run: pnpm --dir .atlas-template/frontend test
+
+      - name: Privacy scan repository
+        run: atlas privacy-scan --root . --config atlas.yaml
+
+      - name: Commit sanitized generated data
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data state public/media
+          if git diff --cached --quiet; then
+            echo "No generated data changes."
+            exit 0
+          fi
+          unexpected=$(git diff --cached --name-only | grep -Ev '^(data/|state/|public/media/)' || true)
+          if [ -n "$unexpected" ]; then
+            echo "Refusing to commit unexpected paths:"
+            echo "$unexpected"
+            exit 1
+          fi
+          git commit -m "chore(data): refresh atlas data"
+          git push

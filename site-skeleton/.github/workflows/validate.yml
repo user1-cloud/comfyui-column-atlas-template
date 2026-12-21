@@ -1,0 +1,74 @@
+name: validate
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout site repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Read template lock
+        id: lock
+        run: |
+          set -euo pipefail
+          repository=$(jq -r '.repository' template.lock.json)
+          ref=$(jq -r '.ref' template.lock.json)
+          test -n "$repository" && test "$repository" != "null"
+          test -n "$ref" && test "$ref" != "null"
+          echo "repository=$repository" >> "$GITHUB_OUTPUT"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout locked template
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ steps.lock.outputs.repository }}
+          ref: ${{ steps.lock.outputs.ref }}
+          path: .atlas-template
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Install template CLI
+        run: uv pip install --system -e ./.atlas-template
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: "12.3.4"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: .atlas-template/frontend/pnpm-lock.yaml
+
+      - name: Install frontend dependencies
+        run: pnpm --dir .atlas-template/frontend install --frozen-lockfile
+
+      - name: Validate public config and generated data
+        run: atlas validate --config atlas.yaml
+
+      - name: Run frontend tests
+        run: pnpm --dir .atlas-template/frontend test
+
+      - name: Build static site
+        run: atlas build --config atlas.yaml --template-dir .atlas-template
+
+      - name: Privacy scan repository and build output
+        run: atlas privacy-scan --root . --config atlas.yaml

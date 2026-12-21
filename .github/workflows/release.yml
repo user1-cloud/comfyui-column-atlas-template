@@ -1,0 +1,47 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v5
+      - name: Verify tag matches package version
+        run: python scripts/check_workflows.py --tag "${GITHUB_REF_NAME}"
+      - name: Build Python package and source archive
+        run: |
+          set -euo pipefail
+          uv build
+          git archive --format=tar.gz --prefix="comfyui-column-atlas-template-${GITHUB_REF_NAME}/" \
+            -o "dist/comfyui-column-atlas-source-${GITHUB_REF_NAME}.tar.gz" HEAD
+      - name: Export JSON Schema v1
+        run: |
+          set -euo pipefail
+          uv pip install --system -e .
+          atlas export-schemas --out schemas/v1
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/*.whl
+            dist/*.tar.gz
+            schemas/v1/*.json

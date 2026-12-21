@@ -1,0 +1,23 @@
+---
+import type { StatusTone } from '@/lib/status';
+import { toneClasses } from '@/lib/status';
+
+interface Props {
+  label: string;
+  tone: StatusTone;
+  glyph: string;
+}
+
+const { label, tone, glyph } = Astro.props;
+---
+
+<span
+  class:list={[
+    'inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-xs font-medium whitespace-nowrap',
+    toneClasses(tone),
+  ]}
+  data-tone={tone}
+>
+  <span aria-hidden="true">{glyph}</span>
+  <span>{label}</span>
+</span>

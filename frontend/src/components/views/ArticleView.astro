@@ -1,0 +1,121 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ImageGallery from '@/islands/ImageGallery.svelte';
+import { createTranslator, formatDate } from '@/i18n';
+import { localizedUrl } from '@/lib/paths';
+import type { ModelMini } from '@/types/data';
+import {
+  getSiteDir,
+  loadArticleDetail,
+  loadAuthors,
+  loadManifest,
+  loadModelsIndex,
+} from '@/lib/data';
+
+interface Props {
+  locale?: string;
+  uid: string;
+  articleId: string;
+}
+
+const props = Astro.props;
+const siteDir = getSiteDir();
+const manifest = loadManifest(siteDir);
+const locale = props.locale ?? manifest.site.default_locale;
+const t = createTranslator(locale);
+
+const detail = loadArticleDetail(siteDir, props.uid, props.articleId);
+const authors = loadAuthors(siteDir).authors;
+const author = authors.find((a) => a.uid === detail.author_uid);
+const authorName = detail.author_name || author?.name || detail.author_uid;
+const profileUrl = author?.profile_url ?? `https://space.bilibili.com/${detail.author_uid}`;
+
+const modelRows = loadModelsIndex(siteDir).models;
+const modelMinis: Record<string, ModelMini> = {};
+for (const model of modelRows) {
+  modelMinis[model.model_key] = {
+    model_key: model.model_key,
+    marker: model.marker,
+    local_status: model.local_status,
+    civitai_status: model.civitai_status,
+    local_filename: model.local_filename,
+    civitai_model_name: model.civitai?.model_name ?? null,
+  };
+}
+
+const pageTitle = t('meta.articleTitle', { title: detail.title, site: manifest.site.title });
+const description = t('meta.descriptionArticle', { title: detail.title });
+const pathWithoutLocale = `articles/${detail.author_uid}/${detail.article_id}/`;
+---
+
+<BaseLayout
+  locale={locale}
+  title={pageTitle}
+  description={description}
+  pathWithoutLocale={pathWithoutLocale}
+  current="article"
+>
+  <article class="space-y-6">
+    <p>
+      <a href={localizedUrl(locale, manifest.site.default_locale, '')} class="text-sm font-medium">
+        <span aria-hidden="true">←</span> {t('detail.back')}
+      </a>
+    </p>
+
+    <header class="atlas-card space-y-3 p-5">
+      <h1 class="text-2xl leading-tight font-semibold tracking-tight text-slate-900 sm:text-3xl">
+        {detail.title}
+      </h1>
+      <dl class="flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-600">
+        <div class="flex items-center gap-1.5">
+          <dt class="text-slate-500">{t('detail.author')}:</dt>
+          <dd>
+            <a href={profileUrl} target="_blank" rel="noopener noreferrer" class="font-medium">
+              {authorName} <span aria-hidden="true">↗</span>
+            </a>
+          </dd>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <dt class="text-slate-500">{t('detail.author')}:</dt>
+          <dd class="font-mono text-xs">{t('detail.uid', { uid: detail.author_uid })}</dd>
+        </div>
+        {detail.published_at && (
+          <div class="flex items-center gap-1.5">
+            <dt class="sr-only">{t('detail.published', { date: '' })}</dt>
+            <dd>{t('detail.published', { date: formatDate(locale, detail.published_at) })}</dd>
+          </div>
+        )}
+        {detail.updated_at && (
+          <div class="flex items-center gap-1.5">
+            <dt class="sr-only">{t('detail.updated', { date: '' })}</dt>
+            <dd>{t('detail.updated', { date: formatDate(locale, detail.updated_at) })}</dd>
+          </div>
+        )}
+      </dl>
+      <div class="flex flex-wrap gap-2 pt-1">
+        <a href={detail.url} target="_blank" rel="noopener noreferrer" class="atlas-btn-primary text-sm no-underline">
+          <span aria-hidden="true">↗</span>
+          <span>{t('detail.openBilibili')}</span>
+        </a>
+        <span class="atlas-chip self-center">{t('a11y.bilibiliSource')}</span>
+      </div>
+    </header>
+
+    <section class="space-y-3" aria-labelledby="gallery-heading">
+      <div>
+        <h2 id="gallery-heading" class="text-xl font-semibold text-slate-900">{t('detail.galleryTitle')}</h2>
+        <p class="mt-1 text-sm text-slate-600">
+          {t('detail.gallerySummary', { images: detail.image_count, workflows: detail.workflow_image_count })}
+        </p>
+      </div>
+      <ImageGallery
+        client:load
+        locale={locale}
+        defaultLocale={manifest.site.default_locale}
+        title={detail.title}
+        images={detail.images}
+        models={modelMinis}
+      />
+    </section>
+  </article>
+</BaseLayout>

@@ -1,0 +1,25 @@
+# Private local configuration and credentials
+atlas.local.yaml
+.env
+.env.*
+**/cookies.*
+
+# Local caches, original images, logs
+.cache/
+.originals/
+logs/
+*.log
+
+# Template checkout and local tooling
+.atlas-template/
+.venv/
+node_modules/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Build output
+dist/
+.astro/
+build-info.json

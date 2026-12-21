@@ -1,0 +1,82 @@
+@import "tailwindcss";
+
+@theme {
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
+  --color-atlas-bg: #f6f7f9;
+  --color-atlas-surface: #ffffff;
+  --color-atlas-soft: #f1f4f8;
+  --color-atlas-border: #e2e8f0;
+  --color-atlas-ink: #0f172a;
+  --color-atlas-muted: #64748b;
+  --color-atlas-accent: #3b5bdb;
+  --color-atlas-accent-soft: #e7ecff;
+  --font-sans: "Inter", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-atlas-bg text-atlas-ink font-sans antialiased;
+  }
+
+  a {
+    @apply text-atlas-accent underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-atlas-accent;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-atlas-accent);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .atlas-card {
+    @apply rounded-lg border border-atlas-border bg-atlas-surface shadow-sm;
+  }
+
+  .atlas-chip {
+    @apply inline-flex items-center gap-1 rounded-sm border border-atlas-border bg-atlas-soft px-2 py-0.5 text-xs font-medium text-slate-700;
+  }
+
+  .atlas-btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-md border border-atlas-border bg-atlas-surface px-3 py-1.5 text-sm font-medium text-slate-800 transition hover:bg-atlas-soft disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .atlas-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-md border border-atlas-accent bg-atlas-accent px-3 py-1.5 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .atlas-input {
+    @apply w-full rounded-md border border-atlas-border bg-atlas-surface px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-atlas-accent focus:outline-none;
+  }
+
+  .atlas-prose h2 {
+    @apply mt-8 mb-3 text-xl font-semibold;
+  }
+
+  .atlas-prose h3 {
+    @apply mt-6 mb-2 text-lg font-semibold;
+  }
+
+  .atlas-prose p {
+    @apply my-3 leading-7 text-slate-700;
+  }
+
+  .atlas-prose ul {
+    @apply my-3 list-disc space-y-1 pl-6 text-slate-700;
+  }
+
+  .atlas-prose a {
+    @apply text-atlas-accent;
+  }
+
+  .atlas-prose code {
+    @apply rounded-sm bg-atlas-soft px-1 py-0.5 text-sm;
+  }
+}

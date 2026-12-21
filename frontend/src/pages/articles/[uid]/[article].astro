@@ -1,0 +1,24 @@
+---
+import ArticleView from '@/components/views/ArticleView.astro';
+import { getSiteDir, loadArticlesIndex, loadManifest } from '@/lib/data';
+
+export function getStaticPaths() {
+  const siteDir = getSiteDir();
+  const manifest = loadManifest(siteDir);
+  const articles = loadArticlesIndex(siteDir).articles;
+  return articles.map((article) => ({
+    params: {
+      uid: article.author_uid,
+      article: article.article_id,
+    },
+    props: {
+      defaultLocale: manifest.site.default_locale,
+    },
+  }));
+}
+
+const { uid, article } = Astro.params;
+const { defaultLocale } = Astro.props;
+---
+
+<ArticleView locale={defaultLocale} uid={String(uid)} articleId={String(article)} />

@@ -1,0 +1,333 @@
+{
+  "$defs": {
+    "BaseModelEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "name"
+      ],
+      "title": "BaseModelEntry",
+      "type": "object"
+    },
+    "DerivativeInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "height": {
+          "title": "Height",
+          "type": "integer"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "width": {
+          "title": "Width",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "width",
+        "height"
+      ],
+      "title": "DerivativeInfo",
+      "type": "object"
+    },
+    "Derivatives": {
+      "additionalProperties": false,
+      "properties": {
+        "preview": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DerivativeInfo"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "thumbnail": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DerivativeInfo"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "Derivatives",
+      "type": "object"
+    },
+    "ImageEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "base_models": {
+          "items": {
+            "$ref": "#/$defs/BaseModelEntry"
+          },
+          "title": "Base Models",
+          "type": "array"
+        },
+        "derivatives": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Derivatives"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "has_workflow": {
+          "default": false,
+          "title": "Has Workflow",
+          "type": "boolean"
+        },
+        "height": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Height"
+        },
+        "image_id": {
+          "title": "Image Id",
+          "type": "string"
+        },
+        "lora_usages": {
+          "items": {
+            "$ref": "#/$defs/LoraUsageModel"
+          },
+          "title": "Lora Usages",
+          "type": "array"
+        },
+        "ordinal": {
+          "title": "Ordinal",
+          "type": "integer"
+        },
+        "original_url": {
+          "title": "Original Url",
+          "type": "string"
+        },
+        "parse_status": {
+          "title": "Parse Status",
+          "type": "string"
+        },
+        "prompt_entries": {
+          "items": {
+            "$ref": "#/$defs/PromptEntryModel"
+          },
+          "title": "Prompt Entries",
+          "type": "array"
+        },
+        "width": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Width"
+        }
+      },
+      "required": [
+        "image_id",
+        "ordinal",
+        "original_url",
+        "parse_status"
+      ],
+      "title": "ImageEntry",
+      "type": "object"
+    },
+    "LoraUsageModel": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": true,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "model_key": {
+          "title": "Model Key",
+          "type": "string"
+        },
+        "source_node_id": {
+          "default": "",
+          "title": "Source Node Id",
+          "type": "string"
+        },
+        "stack_order": {
+          "default": 0,
+          "title": "Stack Order",
+          "type": "integer"
+        },
+        "strength_clip": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Strength Clip"
+        },
+        "strength_model": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Strength Model"
+        }
+      },
+      "required": [
+        "model_key"
+      ],
+      "title": "LoraUsageModel",
+      "type": "object"
+    },
+    "PromptEntryModel": {
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "enum": [
+            "positive",
+            "negative"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "source_node_id": {
+          "title": "Source Node Id",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "role",
+        "text",
+        "source_node_id"
+      ],
+      "title": "PromptEntryModel",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "article_id": {
+      "title": "Article Id",
+      "type": "string"
+    },
+    "author_uid": {
+      "title": "Author Uid",
+      "type": "string"
+    },
+    "cover_image_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Cover Image Id"
+    },
+    "image_count": {
+      "default": 0,
+      "title": "Image Count",
+      "type": "integer"
+    },
+    "images": {
+      "items": {
+        "$ref": "#/$defs/ImageEntry"
+      },
+      "title": "Images",
+      "type": "array"
+    },
+    "published_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Published At"
+    },
+    "schema_version": {
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    },
+    "updated_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Updated At"
+    },
+    "url": {
+      "title": "Url",
+      "type": "string"
+    },
+    "workflow_image_count": {
+      "default": 0,
+      "title": "Workflow Image Count",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "article_id",
+    "author_uid",
+    "title",
+    "url"
+  ],
+  "title": "ArticleDetail",
+  "type": "object"
+}

@@ -1,0 +1,33 @@
+---
+import Navigation from './Navigation.astro';
+import LocaleSwitch from './LocaleSwitch.astro';
+import { localizedUrl } from '@/lib/paths';
+
+interface Props {
+  locale: string;
+  defaultLocale: string;
+  locales: string[];
+  pathWithoutLocale?: string;
+  title: string;
+  current: 'home' | 'models' | 'about' | 'article';
+}
+
+const { locale, defaultLocale, locales, pathWithoutLocale = '', title, current } = Astro.props;
+---
+
+<header class="sticky top-0 z-30 border-b border-atlas-border bg-atlas-surface/95 backdrop-blur">
+  <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
+    <a
+      href={localizedUrl(locale, defaultLocale, '')}
+      class="text-base font-semibold tracking-tight text-slate-900 no-underline"
+    >
+      {title}
+    </a>
+    <div class="order-3 w-full sm:order-none sm:w-auto sm:flex-1">
+      <Navigation locale={locale} defaultLocale={defaultLocale} pathWithoutLocale={pathWithoutLocale} current={current} />
+    </div>
+    <div class="ml-auto">
+      <LocaleSwitch locale={locale} defaultLocale={defaultLocale} locales={locales} pathWithoutLocale={pathWithoutLocale} />
+    </div>
+  </div>
+</header>

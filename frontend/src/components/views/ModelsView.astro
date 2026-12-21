@@ -1,0 +1,47 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ModelExplorer from '@/islands/ModelExplorer.svelte';
+import { createTranslator } from '@/i18n';
+import { buildModelRows } from '@/lib/models';
+import {
+  getSiteDir,
+  loadAllArticleDetails,
+  loadAuthors,
+  loadManifest,
+  loadModelsIndex,
+} from '@/lib/data';
+
+interface Props {
+  locale?: string;
+}
+
+const props = Astro.props;
+const siteDir = getSiteDir();
+const manifest = loadManifest(siteDir);
+const locale = props.locale ?? manifest.site.default_locale;
+const t = createTranslator(locale);
+
+const models = loadModelsIndex(siteDir).models;
+const authors = loadAuthors(siteDir).authors;
+const details = loadAllArticleDetails(siteDir, manifest);
+const rows = buildModelRows(models, details, authors);
+
+const pageTitle = t('meta.modelsTitle', { site: manifest.site.title });
+const description = t('meta.descriptionModels', { site: manifest.site.title });
+---
+
+<BaseLayout locale={locale} title={pageTitle} description={description} pathWithoutLocale="models/" current="models">
+  <div class="space-y-6">
+    <section class="space-y-2">
+      <h1 class="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">{t('models.title')}</h1>
+      <p class="max-w-3xl text-sm leading-6 text-slate-600">{t('models.subtitle')}</p>
+    </section>
+
+    <ModelExplorer
+      client:load
+      locale={locale}
+      defaultLocale={manifest.site.default_locale}
+      models={rows}
+    />
+  </div>
+</BaseLayout>

@@ -1,0 +1,168 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { t, formatDate } from '@/i18n';
+  import { filterArticles } from '@/lib/filter';
+  import { articlePathWithoutLocale, localizedUrl, withBase } from '@/lib/paths';
+  import { buildSearchIndex, searchIds, type SearchIndex } from '@/lib/search';
+  import type { AtlasArticleCard, SearchFile } from '@/types/data';
+
+  interface Props {
+    locale: string;
+    defaultLocale: string;
+    cards: AtlasArticleCard[];
+    authors: Array<{ uid: string; name: string }>;
+    searchUrl: string;
+  }
+
+  let { locale, defaultLocale, cards, authors, searchUrl }: Props = $props();
+
+  let query = $state('');
+  let authorUid = $state('');
+  let index = $state<SearchIndex | null>(null);
+  let searchState = $state<'loading' | 'ready' | 'error'>('loading');
+
+  onMount(async () => {
+    try {
+      const response = await fetch(searchUrl);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const payload = (await response.json()) as SearchFile;
+      index = buildSearchIndex(payload.documents ?? []);
+      searchState = 'ready';
+    } catch {
+      searchState = 'error';
+    }
+  });
+
+  let filtered = $derived.by(() => {
+    const byAuthor = cards.filter((card) => !authorUid || card.author_uid === authorUid);
+    const q = query.trim();
+    if (!q) return byAuthor;
+    if (index) {
+      const ids = searchIds(index, q) ?? [];
+      const order = new Map(ids.map((id, i) => [id, i]));
+      return byAuthor
+        .filter((card) => order.has(`${card.author_uid}:${card.article_id}`))
+        .sort(
+          (a, b) =>
+            (order.get(`${a.author_uid}:${a.article_id}`) ?? 0) -
+            (order.get(`${b.author_uid}:${b.article_id}`) ?? 0),
+        );
+    }
+    if (searchState === 'error') {
+      return filterArticles(byAuthor, { authorUid: '', query: q });
+    }
+    return byAuthor;
+  });
+
+  function clearFilters(): void {
+    query = '';
+    authorUid = '';
+  }
+
+  const hasFilters = $derived(Boolean(query.trim() || authorUid));
+</script>
+
+<section class="space-y-5" aria-label={t(locale, 'home.title')}>
+  <div class="atlas-card grid gap-3 p-4 md:grid-cols-[minmax(0,1fr)_220px_auto] md:items-end">
+    <div>
+      <label for="home-search" class="mb-1 block text-xs font-medium text-slate-600">
+        {t(locale, 'home.searchLabel')}
+      </label>
+      <input
+        id="home-search"
+        type="search"
+        class="atlas-input"
+        placeholder={t(locale, 'home.searchPlaceholder')}
+        bind:value={query}
+        autocomplete="off"
+      />
+    </div>
+    <div>
+      <label for="home-author" class="mb-1 block text-xs font-medium text-slate-600">
+        {t(locale, 'home.authorLabel')}
+      </label>
+      <select id="home-author" class="atlas-input" bind:value={authorUid}>
+        <option value="">{t(locale, 'home.allAuthors')}</option>
+        {#each authors as author (author.uid)}
+          <option value={author.uid}>{author.name} · UID {author.uid}</option>
+        {/each}
+      </select>
+    </div>
+    <button type="button" class="atlas-btn" onclick={clearFilters} disabled={!hasFilters}>
+      {t(locale, 'home.clear')}
+    </button>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-3 text-sm text-slate-600" aria-live="polite">
+    <span class="font-medium text-slate-800">{t(locale, 'home.results', { count: filtered.length })}</span>
+    {#if searchState === 'loading'}
+      <span class="atlas-chip">… {t(locale, 'home.loading')}</span>
+    {:else if searchState === 'error'}
+      <span class="atlas-chip border-amber-300 bg-amber-50 text-amber-900">! {t(locale, 'home.loadFailed')}</span>
+    {/if}
+  </div>
+
+  {#if filtered.length === 0}
+    <div class="atlas-card p-8 text-center">
+      <p class="font-medium text-slate-800">{t(locale, 'home.noResults')}</p>
+      <p class="mt-1 text-sm text-slate-500">{t(locale, 'home.noResultsHint')}</p>
+    </div>
+  {:else}
+    <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {#each filtered as card (card.author_uid + ':' + card.article_id)}
+        <li class="atlas-card flex h-full flex-col overflow-hidden">
+          <a
+            href={localizedUrl(locale, defaultLocale, articlePathWithoutLocale(card.author_uid, card.article_id))}
+            class="block aspect-[16/10] overflow-hidden bg-atlas-soft no-underline"
+            tabindex="-1"
+            aria-hidden="true"
+          >
+            {#if card.thumbnail}
+              <img
+                src={withBase(card.thumbnail.path)}
+                alt=""
+                width={card.thumbnail.width}
+                height={card.thumbnail.height}
+                loading="lazy"
+                decoding="async"
+                class="h-full w-full object-cover"
+              />
+            {:else}
+              <div class="flex h-full items-center justify-center text-xs text-slate-400">
+                {t(locale, 'detail.noDerivative')}
+              </div>
+            {/if}
+          </a>
+          <div class="flex flex-1 flex-col gap-2 p-4">
+            <h2 class="text-base leading-snug font-semibold">
+              <a href={localizedUrl(locale, defaultLocale, articlePathWithoutLocale(card.author_uid, card.article_id))} class="text-slate-900 no-underline hover:underline">
+                {card.title}
+              </a>
+            </h2>
+            <p class="text-xs text-slate-500">
+              {card.author_name} · {t(locale, 'detail.uid', { uid: card.author_uid })}
+            </p>
+            {#if card.published_at}
+              <p class="text-xs text-slate-500">{t(locale, 'home.published', { date: formatDate(locale, card.published_at) })}</p>
+            {/if}
+            <div class="mt-auto flex flex-wrap gap-1.5 pt-2">
+              <span class="atlas-chip">{t(locale, 'home.cardImages', { count: card.image_count })}</span>
+              <span class="atlas-chip">✓ {t(locale, 'home.cardWorkflow', { count: card.workflow_image_count })}</span>
+            </div>
+            <div class="flex items-center justify-between pt-1 text-xs">
+              <a
+                href={localizedUrl(locale, defaultLocale, articlePathWithoutLocale(card.author_uid, card.article_id))}
+                class="font-medium"
+              >
+                {t(locale, 'home.readArticle')}
+              </a>
+              <a href={card.url} target="_blank" rel="noopener noreferrer" class="text-slate-500">
+                {t(locale, 'a11y.bilibiliSource')} <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+          </div>
+        </li>
+      {/each}
+    </ul>
+  {/if}
+</section>

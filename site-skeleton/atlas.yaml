@@ -1,0 +1,40 @@
+schema_version: "1.0.0"
+
+sources:
+  bilibili:
+    # Public UID list. Replace `${BILIBILI_UID}` with one or more numeric UIDs,
+    # or run `atlas init-site --uid <uid>` when creating the site repository.
+    uids:
+      - "${BILIBILI_UID}"
+    request_interval_ms: 1200
+    max_retries: 3
+    cookie_env: "BILIBILI_COOKIE"
+
+paths:
+  output_dir: "./data"
+  media_dir: "./public/media"
+  state_dir: "./state"
+  cache_dir: "./.cache"
+  originals_dir: "./.originals"
+  logs_dir: "./logs"
+
+models:
+  # Leave empty in CI; set in the ignored atlas.local.yaml for local runs.
+  comfyui_root: null
+  lora_dirs: []
+  civitai_base_url: "https://civitai.red"
+  civitai_token_env: "CIVITAI_TOKEN"
+  civitai_negative_ttl_days: 7
+  name_overrides: {}
+
+media:
+  thumbnail_max_width: 360
+  preview_max_width: 1440
+  webp_quality: 82
+
+privacy:
+  forbidden_strings: []
+
+update:
+  strict_mode: false
+  civitai_query_enabled: true

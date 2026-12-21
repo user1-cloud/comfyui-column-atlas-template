@@ -1,0 +1,12 @@
+# Public site-level configuration. Keep private machine paths and credentials
+# out of this file; they belong in the ignored atlas.local.yaml.
+site:
+  title: "My ComfyUI Atlas"
+  description: "A public atlas of ComfyUI workflows, prompts and LoRA usage shared in Bilibili columns."
+  default_locale: "zh-CN"
+  locales:
+    - "zh-CN"
+    - "en"
+  # GitHub Pages project sites should use "/<repository>/".
+  # Custom domains can use "/".
+  base: "/"

@@ -1,0 +1,84 @@
+---
+import '@/styles/global.css';
+import SiteHeader from '@/components/SiteHeader.astro';
+import SiteFooter from '@/components/SiteFooter.astro';
+import { getMessages } from '@/i18n';
+import { localizedUrl } from '@/lib/paths';
+import { getSiteDir, loadBuildInfo, loadManifest } from '@/lib/data';
+
+interface Props {
+  locale: string;
+  title: string;
+  description: string;
+  /** Locale-neutral page path without base or locale prefix, e.g. "models/" or "articles/1/2/". */
+  pathWithoutLocale?: string;
+  current?: 'home' | 'models' | 'about' | 'article';
+}
+
+const {
+  locale,
+  title,
+  description,
+  pathWithoutLocale = '',
+  current = 'home',
+} = Astro.props;
+
+const siteDir = getSiteDir();
+const manifest = loadManifest(siteDir);
+const buildInfo = loadBuildInfo(siteDir);
+const siteTitle = manifest.site.title;
+const defaultLocale = manifest.site.default_locale;
+const locales = manifest.site.locales;
+const templateVersion = buildInfo?.template_version ?? null;
+
+const t = getMessages(locale);
+const canonical = localizedUrl(locale, defaultLocale, pathWithoutLocale);
+const alternates = locales.map((loc) => ({
+  locale: loc,
+  href: localizedUrl(loc, defaultLocale, pathWithoutLocale),
+}));
+const defaultHref = localizedUrl(defaultLocale, defaultLocale, pathWithoutLocale);
+const skipHref = `${canonical}#main`;
+const favicon =
+  'data:image/svg+xml,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#3b5bdb"/><path d="M9 9h14v4H9zm0 6h14v4H9zm0 6h9v3H9z" fill="#fff"/></svg>',
+  );
+---
+
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {alternates.map((alt) => <link rel="alternate" hreflang={alt.locale} href={alt.href} />)}
+    <link rel="alternate" hreflang="x-default" href={defaultHref} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href={favicon} type="image/svg+xml" />
+  </head>
+  <body class="min-h-screen">
+    <a
+      href={skipHref}
+      class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-atlas-surface focus:px-3 focus:py-2"
+    >
+      {t['nav.skipToContent']}
+    </a>
+    <SiteHeader
+      locale={locale}
+      defaultLocale={defaultLocale}
+      locales={locales}
+      pathWithoutLocale={pathWithoutLocale}
+      title={siteTitle}
+      current={current}
+    />
+    <main id="main" class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      <slot />
+    </main>
+    <SiteFooter locale={locale} defaultLocale={defaultLocale} templateVersion={templateVersion} />
+  </body>
+</html>
