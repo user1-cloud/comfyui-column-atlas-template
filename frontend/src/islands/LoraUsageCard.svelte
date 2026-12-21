@@ -1,6 +1,7 @@
 <script lang="ts">
   import { t } from '@/i18n';
   import { describeWeights } from '@/lib/format';
+  import { buildCivitaiSearchUrl } from '@/lib/models';
   import { localizedUrl } from '@/lib/paths';
   import {
     civitaiStatusDescriptor,
@@ -27,6 +28,10 @@
   const modelHref = $derived(
     localizedUrl(locale, defaultLocale, `models/#model-${encodeURIComponent(usage.model_key)}`),
   );
+  const verifiedCivitaiHref = $derived(model?.civitai_url ?? null);
+  const civitaiHref = $derived(
+    verifiedCivitaiHref ?? buildCivitaiSearchUrl(model?.marker ?? usage.model_key),
+  );
 </script>
 
 <article class="rounded-md border border-atlas-border bg-atlas-soft/50 p-3" aria-label={title}>
@@ -40,6 +45,33 @@
     <a href={modelHref} class="shrink-0 text-xs font-medium">
       {t(locale, 'detail.modelDetails')}
     </a>
+  </div>
+
+  <div class="mt-1.5 space-y-1 text-xs">
+    <p class="text-slate-500">
+      <span class="font-medium text-slate-600">{t(locale, 'models.thHash')}:</span>
+      {#if model?.sha256}
+        <code class="break-all font-mono text-[11px] text-slate-600">{model.sha256}</code>
+      {:else}
+        <span>{t(locale, 'models.hashNone')}</span>
+      {/if}
+    </p>
+    {#if model?.base_model}
+      <p class="text-slate-500">
+        <span class="font-medium text-slate-600">{t(locale, 'models.thBaseModel')}:</span>
+        {model.base_model}
+      </p>
+    {/if}
+    <p>
+      <a href={civitaiHref} target="_blank" rel="noopener noreferrer" class="font-medium">
+        {t(locale, 'models.civitaiOpen')} <span aria-hidden="true">↗</span>
+      </a>
+    </p>
+    {#if !verifiedCivitaiHref}
+      <p class="text-[11px] leading-snug text-slate-500">
+        {t(locale, 'models.civitaiComputedNote')}
+      </p>
+    {/if}
   </div>
 
   <div class="mt-2 flex flex-wrap gap-1.5">

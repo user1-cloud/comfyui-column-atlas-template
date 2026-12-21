@@ -39,6 +39,9 @@ for (const model of modelRows) {
     local_status: model.local_status,
     civitai_status: model.civitai_status,
     local_filename: model.local_filename,
+    sha256: model.sha256,
+    base_model: model.civitai?.base_model ?? null,
+    civitai_url: model.civitai?.version_url ?? model.civitai?.model_url ?? null,
     civitai_model_name: model.civitai?.model_name ?? null,
   };
 }

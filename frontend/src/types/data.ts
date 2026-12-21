@@ -214,5 +214,8 @@ export interface ModelMini {
   local_status: ModelRecord['local_status'];
   civitai_status: ModelRecord['civitai_status'];
   local_filename: string | null;
+  sha256: string | null;
+  base_model: string | null;
+  civitai_url: string | null;
   civitai_model_name: string | null;
 }
