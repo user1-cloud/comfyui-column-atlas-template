@@ -69,9 +69,6 @@ class PathsConfig(StrictModel):
 class ModelsConfig(StrictModel):
     comfyui_root: str | None = None
     lora_dirs: list[str] = Field(default_factory=list)
-    civitai_base_url: str = ""
-    civitai_token_env: str = "CIVITAI_TOKEN"
-    civitai_negative_ttl_days: int = Field(default=7, ge=0)
     name_overrides: dict[str, str] = Field(default_factory=dict)
 
     @field_validator("comfyui_root", mode="before")
@@ -90,11 +87,6 @@ class ModelsConfig(StrictModel):
         if isinstance(value, str):
             value = [value]
         return [str(v).strip() for v in value if str(v).strip()]
-
-    @field_validator("civitai_base_url", mode="before")
-    @classmethod
-    def _strip_base(cls, value: Any) -> str:
-        return str(value or "").strip().rstrip("/")
 
 
 class MediaConfig(StrictModel):
@@ -152,7 +144,6 @@ class PrivacyConfig(StrictModel):
 
 class UpdateConfig(StrictModel):
     strict_mode: bool = False
-    civitai_query_enabled: bool = True
 
 
 class AppConfig(StrictModel):

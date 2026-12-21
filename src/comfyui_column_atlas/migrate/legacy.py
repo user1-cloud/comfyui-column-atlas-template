@@ -403,19 +403,9 @@ def migrate_legacy(
             "local_filename": Path(str(raw.get("local_filename") or raw.get("filename") or "")).name
             or None,
             "local_status": raw.get("local_status") or ("present" if sha else "not_checked"),
-            "civitai_status": raw.get("civitai_status") or "not_checked",
-            "civitai": raw.get("civitai") if isinstance(raw.get("civitai"), dict) else None,
         }
         if info["local_status"] not in ("present", "missing", "not_checked"):
             info["local_status"] = "not_checked"
-        if info["civitai_status"] not in (
-            "exact",
-            "derived",
-            "unmatched",
-            "not_checked",
-            "query_failed",
-        ):
-            info["civitai_status"] = "not_checked"
         legacy_model_meta[norm] = info
         if sha:
             key_to_marker[f"lora_sha256_{sha}"] = marker
@@ -744,10 +734,6 @@ def migrate_legacy(
         sha = key[len("lora_sha256_") :] if key.startswith("lora_sha256_") else None
         if key in models:
             continue
-        info = meta.get("civitai") if isinstance(meta.get("civitai"), dict) else None
-        civitai_status = meta.get("civitai_status", "not_checked")
-        if civitai_status not in ("exact", "derived", "unmatched", "not_checked", "query_failed"):
-            civitai_status = "not_checked"
         local_status = meta.get("local_status", existing_state.get("local_status", "not_checked"))
         if local_status not in ("present", "missing", "not_checked"):
             local_status = "not_checked"
@@ -760,8 +746,6 @@ def migrate_legacy(
             local_filename=local_filename if local_status != "missing" else None,
             sha256=sha or existing_state.get("sha256"),
             local_status=local_status,
-            civitai_status=civitai_status,
-            civitai=info,
         )
         state.models[norm] = {
             "marker": str(meta.get("marker") or marker),
@@ -769,9 +753,6 @@ def migrate_legacy(
             "sha256": models[key].sha256,
             "local_filename": models[key].local_filename,
             "local_status": local_status,
-            "civitai_status": civitai_status,
-            "civitai": info,
-            "civitai_checked_at": existing_state.get("civitai_checked_at"),
         }
 
     # Rebuild usage lists deterministically from merged articles

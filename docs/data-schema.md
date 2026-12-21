@@ -82,8 +82,6 @@ atlas export-schemas --out schemas/v1
 - `model_key`：匹配到哈希时为 `lora_sha256_<64位>`，否则 `lora_name_<规范化标记>`。
 - `marker`：提示词/节点中出现的 LoRA 标记名；`local_filename`、`sha256` 可空。
 - `local_status`：`present` | `missing` | `not_checked`。
-- `civitai_status`：`exact` | `derived` | `unmatched` | `not_checked` | `query_failed`。
-- `civitai`：`{model_name, version_name, model_url, version_url, base_model}` 或 `null`；`base_model` 在模型行中可由 C 站信息或使用图片的底模归并。
 - `usages[]`：每条包含 `author_uid`、`article_id`、`image_id`、`strength_model`、`strength_clip`；前端反查时关联作者名、专栏标题与图片序号。
 
 ### 搜索索引 `SearchFile`

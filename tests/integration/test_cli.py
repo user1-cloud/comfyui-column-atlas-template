@@ -7,7 +7,6 @@ from pathlib import Path
 import yaml
 from conftest import (
     FAKE_ENV,
-    FakeCivitai,
     FakeSource,
     make_column,
     make_comfy_prompt,
@@ -188,7 +187,7 @@ def test_validate_cli_fails_when_data_missing_then_passes_after_update(tmp_path:
         "900000000001", "1000001", "CLI Column", ["https://example.invalid/a.png"]
     )
     source.add_column(cs, col, [image])
-    outcome = run_pipeline(site, cfg, source, FakeCivitai())
+    outcome = run_pipeline(site, cfg, source)
     assert outcome.exit_code == 0
 
     ok = _invoke(["validate", "--config", str(site / "atlas.yaml")])

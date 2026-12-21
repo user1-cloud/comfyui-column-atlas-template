@@ -5,7 +5,7 @@ import time
 from pathlib import Path
 
 from conftest import (
-    FakeCivitai,
+    FakeSource,
     make_column,
     make_comfy_prompt,
     make_png,
@@ -14,7 +14,6 @@ from conftest import (
 )
 from PIL import Image
 
-from comfyui_column_atlas.models.civitai import CivitaiInfo, CivitaiResult
 from comfyui_column_atlas.models.hashing import sha256_bytes
 from comfyui_column_atlas.pipeline.cache import MetadataCache
 from comfyui_column_atlas.schema.validate import validate_site
@@ -25,28 +24,13 @@ def _setup_site(tmp_path: Path, *, strict: bool = False):
     loras.mkdir()
     (loras / "alpha-lora.safetensors").write_bytes(b"alpha-bytes")
     (loras / "beta-lora.safetensors").write_bytes(b"beta-bytes")
-    sha_alpha = sha256_bytes(b"alpha-bytes")
 
     site = tmp_path / "site"
     cfg = write_site_config(site, uids=["900000000001", "900000000002"], lora_dirs=[loras])
     if strict:
         cfg.update.strict_mode = True
 
-    source = FakeSourceWithCivitai()
-    civitai = FakeCivitai(
-        {
-            sha_alpha: CivitaiResult(
-                "exact",
-                info=CivitaiInfo(
-                    "Alpha Model",
-                    "v1",
-                    "https://civitai.invalid/models/10",
-                    "https://civitai.invalid/models/10?modelVersionId=11",
-                    "SDXL",
-                ),
-            )
-        }
-    )
+    source = FakeSource()
 
     # Article 1: two images, first has workflow with stacked LoRAs, second plain.
     img1 = make_png(
@@ -102,16 +86,7 @@ def _setup_site(tmp_path: Path, *, strict: bool = False):
         published_at="2000-01-03T00:00:00+08:00",
     )
     source.add_column(cs3, col3, [img4])
-    return site, cfg, source, civitai, loras
-
-
-class FakeSourceWithCivitai:
-    """Re-exported alias to keep test setup readable."""
-
-    def __new__(cls):
-        from conftest import FakeSource
-
-        return FakeSource()
+    return site, cfg, source, loras
 
 
 def _snapshot_tree(root: Path) -> dict[str, tuple[int, int, str]]:
@@ -130,8 +105,8 @@ def _snapshot_tree(root: Path) -> dict[str, tuple[int, int, str]]:
 
 
 def test_full_update_generates_valid_public_bundle(tmp_path: Path):
-    site, cfg, source, civitai, loras = _setup_site(tmp_path)
-    out = run_pipeline(site, cfg, source, civitai)
+    site, cfg, source, loras = _setup_site(tmp_path)
+    out = run_pipeline(site, cfg, source)
     assert out.exit_code == 0, out
     assert out.report["status"] == "complete"
     counts = out.report["counts"]
@@ -196,8 +171,6 @@ def test_full_update_generates_valid_public_bundle(tmp_path: Path):
     assert alpha["model_key"] == f"lora_sha256_{sha256_bytes(b'alpha-bytes')}"
     assert alpha["local_status"] == "present"
     assert alpha["local_filename"] == "alpha-lora.safetensors"
-    assert alpha["civitai_status"] == "exact"
-    assert alpha["civitai"]["model_name"] == "Alpha Model"
     assert len(alpha["usages"]) == 2
     assert {
         (u["article_id"], u["strength_model"], u["strength_clip"]) for u in alpha["usages"]
@@ -206,7 +179,6 @@ def test_full_update_generates_valid_public_bundle(tmp_path: Path):
         ("1000003", 0.6, 0.6),
     }
     beta = by_marker["beta-lora"]
-    assert beta["civitai_status"] == "unmatched"
     assert len(beta["usages"]) == 2
 
     authors = json.loads((data / "authors.json").read_text(encoding="utf-8"))["authors"]
@@ -239,8 +211,8 @@ def test_full_update_generates_valid_public_bundle(tmp_path: Path):
 
 
 def test_reproducible_and_incremental(tmp_path: Path):
-    site, cfg, source, civitai, loras = _setup_site(tmp_path)
-    out1 = run_pipeline(site, cfg, source, civitai)
+    site, cfg, source, loras = _setup_site(tmp_path)
+    out1 = run_pipeline(site, cfg, source)
     assert out1.exit_code == 0
     data1 = _snapshot_tree(site / "data")
     media1 = _snapshot_tree(site / "public" / "media")
@@ -248,7 +220,7 @@ def test_reproducible_and_incremental(tmp_path: Path):
     image_calls_after_first = len(source.image_calls)
 
     time.sleep(0.02)
-    out2 = run_pipeline(site, cfg, source, civitai)
+    out2 = run_pipeline(site, cfg, source)
     assert out2.exit_code == 0
     data2 = _snapshot_tree(site / "data")
     media2 = _snapshot_tree(site / "public" / "media")
@@ -274,7 +246,7 @@ def test_reproducible_and_incremental(tmp_path: Path):
         published_at="2000-01-04T00:00:00+08:00",
     )
     source.add_column(cs4, col4, [img5])
-    out3 = run_pipeline(site, cfg, source, civitai)
+    out3 = run_pipeline(site, cfg, source)
     assert out3.exit_code == 0
     assert ("900000000001", "1000004") in source.detail_calls
     assert len(source.detail_calls) == detail_calls_after_first + 1
@@ -296,13 +268,13 @@ def test_parser_version_invalidates_metadata_cache(tmp_path: Path):
 
 
 def test_failure_isolation_and_keep_last_valid_data(tmp_path: Path):
-    site, cfg, source, civitai, loras = _setup_site(tmp_path)
-    assert run_pipeline(site, cfg, source, civitai).exit_code == 0
+    site, cfg, source, loras = _setup_site(tmp_path)
+    assert run_pipeline(site, cfg, source).exit_code == 0
 
     # uid1 list now fails -> falls back to cache, marks degraded but keeps data.
     # uid2 fails with no cached list/snapshot? state snapshot fallback exists too, so both degrade.
     source.fail_list = {"900000000001", "900000000002"}
-    out = run_pipeline(site, cfg, source, civitai)
+    out = run_pipeline(site, cfg, source)
     assert out.exit_code == 0
     assert out.report["status"] == "degraded"
     codes = [i["code"] for i in out.report["issues"]]
@@ -312,7 +284,7 @@ def test_failure_isolation_and_keep_last_valid_data(tmp_path: Path):
     source.fail_detail = {("900000000001", "1000001")}
     cs1 = next(c for c in source.lists["900000000001"] if c.article_id == "1000001")
     cs1.fingerprint = "changed-fingerprint"
-    out2 = run_pipeline(site, cfg, source, civitai)
+    out2 = run_pipeline(site, cfg, source)
     assert out2.exit_code == 0
     assert any(i["code"] == "DETAIL_FETCH_DEGRADED" for i in out2.report["issues"])
     assert (site / "data/articles/900000000001/1000001.json").exists()
@@ -324,7 +296,7 @@ def test_failure_isolation_and_keep_last_valid_data(tmp_path: Path):
     )
     source.add_column(cs_bad, col_bad, [b"not-an-image"])
     source.fail_detail.add(("900000000001", "1000099"))
-    out3 = run_pipeline(site, cfg, source, civitai)
+    out3 = run_pipeline(site, cfg, source)
     assert out3.exit_code == 0
     assert any(
         i["code"] == "SOURCE_TIMEOUT" and i.get("article_id") == "1000099"
@@ -347,7 +319,7 @@ def test_failure_isolation_and_keep_last_valid_data(tmp_path: Path):
     )
     source.add_column(cs_part, col_part, [b"", img_ok])
     source.fail_images.add("https://example.invalid/missing.png")
-    out4 = run_pipeline(site, cfg, source, civitai)
+    out4 = run_pipeline(site, cfg, source)
     assert out4.exit_code == 0
     detail = json.loads(
         (site / "data/articles/900000000002/1000098.json").read_text(encoding="utf-8")
@@ -356,29 +328,6 @@ def test_failure_isolation_and_keep_last_valid_data(tmp_path: Path):
     assert detail["workflow_image_count"] == 1
     assert out4.report["counts"]["images_failed"] >= 1
     assert validate_site(site / "data", site / "public" / "media").ok
-
-
-def test_model_query_failure_does_not_block_articles_and_strict_mode(tmp_path: Path):
-    site, cfg, source, civitai, loras = _setup_site(tmp_path)
-    sha_alpha = sha256_bytes(b"alpha-bytes")
-    civitai.results[sha_alpha] = CivitaiResult(
-        "query_failed", error_code="CIVITAI_TIMEOUT", retryable=True
-    )
-    out = run_pipeline(site, cfg, source, civitai)
-    assert out.exit_code == 0
-    assert out.report["status"] == "partial"
-    assert any(i["code"] == "CIVITAI_TIMEOUT" for i in out.report["issues"])
-    models = json.loads((site / "data/models.index.json").read_text(encoding="utf-8"))["models"]
-    alpha = next(m for m in models if m["marker"] == "alpha-lora")
-    assert alpha["civitai_status"] == "query_failed"
-    assert out.report["counts"]["articles_published"] == 2
-
-    cfg.update.strict_mode = True
-    civitai.results[sha_alpha] = CivitaiResult(
-        "query_failed", error_code="CIVITAI_TIMEOUT", retryable=True
-    )
-    out2 = run_pipeline(site, cfg, source, civitai)
-    assert out2.exit_code == 1
 
 
 def test_first_build_without_valid_workflow_fails_and_writes_nothing(tmp_path: Path):
@@ -392,7 +341,7 @@ def test_first_build_without_valid_workflow_fails_and_writes_nothing(tmp_path: P
         "900000000001", "1000001", "No Workflow", ["https://example.invalid/plain.png"]
     )
     source.add_column(cs, col, [plain])
-    out = run_pipeline(site, cfg, source, FakeCivitai())
+    out = run_pipeline(site, cfg, source)
     assert out.exit_code == 1
     assert out.report["status"] == "failed"
     assert not (site / "data").exists()
@@ -400,8 +349,8 @@ def test_first_build_without_valid_workflow_fails_and_writes_nothing(tmp_path: P
 
 
 def test_dry_run_writes_nothing(tmp_path: Path):
-    site, cfg, source, civitai, loras = _setup_site(tmp_path)
-    assert run_pipeline(site, cfg, source, civitai).exit_code == 0
+    site, cfg, source, loras = _setup_site(tmp_path)
+    assert run_pipeline(site, cfg, source).exit_code == 0
     before = _snapshot_tree(site)
 
     img_new = make_png(
@@ -419,7 +368,7 @@ def test_dry_run_writes_nothing(tmp_path: Path):
     )
     source.add_column(cs, col, [img_new])
     calls_before = len(source.detail_calls)
-    out = run_pipeline(site, cfg, source, civitai, dry_run=True)
+    out = run_pipeline(site, cfg, source, dry_run=True)
     assert out.exit_code == 0
     assert out.dry_run is True
     assert out.preview is not None
@@ -432,24 +381,22 @@ def test_dry_run_writes_nothing(tmp_path: Path):
 
 
 def test_offline_and_skip_fetch_use_cache(tmp_path: Path):
-    site, cfg, source, civitai, loras = _setup_site(tmp_path)
-    assert run_pipeline(site, cfg, source, civitai).exit_code == 0
+    site, cfg, source, loras = _setup_site(tmp_path)
+    assert run_pipeline(site, cfg, source).exit_code == 0
     data_before = {k: v[2] for k, v in _snapshot_tree(site / "data").items()}
 
-    # offline: no list/detail/image/civitai network calls, data still reproducible
+    # offline: no list/detail/image network calls, data still reproducible
     source.list_calls.clear()
     source.detail_calls.clear()
     source.image_calls.clear()
-    civitai.calls.clear()
-    out = run_pipeline(site, cfg, source, civitai, offline=True)
+    out = run_pipeline(site, cfg, source, offline=True)
     assert out.exit_code == 0
     assert source.list_calls == [] and source.detail_calls == [] and source.image_calls == []
-    assert civitai.calls == []
     assert {k: v[2] for k, v in _snapshot_tree(site / "data").items()} == data_before
 
-    # skip-fetch: skips Bilibili calls but allows CivitAI (reused from state here -> no calls, new hash would query)
+    # skip-fetch: skips Bilibili calls and reuses cached data
     source.list_calls.clear()
-    out2 = run_pipeline(site, cfg, source, civitai, skip_fetch=True)
+    out2 = run_pipeline(site, cfg, source, skip_fetch=True)
     assert out2.exit_code == 0
     assert source.list_calls == []
 
@@ -467,7 +414,7 @@ def test_missing_lora_dir_is_reported_but_does_not_abort(tmp_path: Path):
     )
     cs, col = make_column("900000000001", "1000001", "Ghost", ["https://example.invalid/a.png"])
     source.add_column(cs, col, [img])
-    out = run_pipeline(site, cfg, source, FakeCivitai())
+    out = run_pipeline(site, cfg, source)
     assert out.exit_code == 0
     codes = [i["code"] for i in out.report["issues"]]
     assert "LORA_DIR_NOT_FOUND" in codes

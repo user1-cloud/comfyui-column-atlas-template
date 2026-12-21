@@ -31,7 +31,6 @@ from comfyui_column_atlas.metadata.loras import (
 )
 from comfyui_column_atlas.metadata.prompts import extract_prompts
 from comfyui_column_atlas.metadata.workflow import normalize_workflow
-from comfyui_column_atlas.models.civitai import CivitaiClient
 from comfyui_column_atlas.models.discover import discover_local_loras
 from comfyui_column_atlas.models.hashing import HashCache, sha256_bytes
 from comfyui_column_atlas.models.matching import ModelMatchContext, UsageInput, resolve_models
@@ -84,7 +83,7 @@ from comfyui_column_atlas.sources.base import (
     SourceImage,
 )
 
-FORCE_STAGES = {"metadata", "hash", "civitai", "media", "export"}
+FORCE_STAGES = {"metadata", "hash", "media", "export"}
 DEGRADED_CODES = {
     "SOURCE_LIST_DEGRADED",
     "DETAIL_FETCH_DEGRADED",
@@ -319,7 +318,6 @@ class AtlasPipeline:
         paths: ResolvedPaths,
         site_dir: Path,
         source: SourceAdapter | None = None,
-        civitai_client: CivitaiClient | None = None,
         env: Mapping[str, str] | None = None,
         now: datetime | None = None,
     ) -> None:
@@ -327,7 +325,6 @@ class AtlasPipeline:
         self.paths = paths
         self.site_dir = site_dir
         self.source = source
-        self.civitai_client = civitai_client
         self.env = os.environ if env is None else env
         self.now = now or datetime.now(UTC)
         self._issues: list[dict[str, Any]] = []
@@ -408,18 +405,6 @@ class AtlasPipeline:
 
         originals = OriginalStore(paths.cache_dir, paths.originals_dir)
         hash_cache = HashCache(paths.cache_dir / "hash_cache.json")
-
-        owned_civitai: CivitaiClient | None = None
-        civitai_client = self.civitai_client
-        if (
-            civitai_client is None
-            and config.models.civitai_base_url
-            and config.update.civitai_query_enabled
-            and online_any
-        ):
-            token = self.env.get(config.models.civitai_token_env) or None
-            owned_civitai = CivitaiClient(config.models.civitai_base_url, token=token)
-            civitai_client = owned_civitai
 
         try:
             published: dict[tuple[str, str], ProcessedArticle] = {}
@@ -563,14 +548,7 @@ class AtlasPipeline:
                 scan_available=discovery.scan_available,
                 discovery=discovery,
                 hash_cache=hash_cache,
-                civitai_client=civitai_client,
-                civitai_base_url=config.models.civitai_base_url,
-                civitai_query_enabled=config.update.civitai_query_enabled,
-                civitai_negative_ttl_days=config.models.civitai_negative_ttl_days,
-                offline=not online_any,
                 force_hash="hash" in options.force,
-                force_civitai="civitai" in options.force,
-                today=self.now.astimezone(UTC).date(),
                 name_overrides=config.models.name_overrides,
             )
             resolution = resolve_models(
@@ -816,8 +794,7 @@ class AtlasPipeline:
                 changed_files=export_result.changed,
             )
         finally:
-            if owned_civitai is not None:
-                owned_civitai.close()
+            pass
 
     # ------------------------------------------------------------------- stages
     def _refresh_list(

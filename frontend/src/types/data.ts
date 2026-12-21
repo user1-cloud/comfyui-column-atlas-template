@@ -79,14 +79,6 @@ export interface Author {
   avatar_url: string | null;
 }
 
-export interface CivitaiInfo {
-  model_name: string | null;
-  version_name: string | null;
-  model_url: string | null;
-  version_url: string | null;
-  base_model: string | null;
-}
-
 export interface ModelUsage {
   author_uid: string;
   article_id: string;
@@ -104,8 +96,6 @@ export interface ModelRecord {
   local_filename: string | null;
   sha256: string | null;
   local_status: 'present' | 'missing' | 'not_checked';
-  civitai_status: 'exact' | 'derived' | 'unmatched' | 'not_checked' | 'query_failed';
-  civitai: CivitaiInfo | null;
   usages: ModelUsage[];
 }
 
@@ -205,17 +195,12 @@ export interface ModelUsageRow extends ModelUsage {
 
 export interface ModelRow extends Omit<ModelRecord, 'usages'> {
   usages: ModelUsageRow[];
-  base_model: string | null;
 }
 
 export interface ModelMini {
   model_key: string;
   marker: string;
   local_status: ModelRecord['local_status'];
-  civitai_status: ModelRecord['civitai_status'];
   local_filename: string | null;
   sha256: string | null;
-  base_model: string | null;
-  civitai_url: string | null;
-  civitai_model_name: string | null;
 }

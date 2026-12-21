@@ -123,8 +123,6 @@ def _env_overrides(env: Mapping[str, str], cwd: Path) -> dict[str, Any]:
         raw = env["ATLAS_LORA_DIRS"]
         parts = [p for p in raw.replace(";", os.pathsep).split(os.pathsep) if p.strip()]
         models["lora_dirs"] = [_abs_path(p, cwd) for p in parts]
-    if env.get("ATLAS_CIVITAI_BASE_URL"):
-        models["civitai_base_url"] = env["ATLAS_CIVITAI_BASE_URL"].strip()
     if models:
         layer["models"] = models
 

@@ -31,7 +31,6 @@ if str(SRC_DIR) not in sys.path:
 
 from comfyui_column_atlas.config.loader import load_config  # noqa: E402
 from comfyui_column_atlas.config.paths import resolve_paths  # noqa: E402
-from comfyui_column_atlas.models.civitai import CivitaiInfo, CivitaiResult  # noqa: E402
 from comfyui_column_atlas.pipeline.update import AtlasPipeline, UpdateOptions  # noqa: E402
 from comfyui_column_atlas.sources.base import (  # noqa: E402
     ColumnSummary,
@@ -198,28 +197,6 @@ class FixtureSource:
         return data
 
 
-class FixtureCivitai:
-    """Deterministic offline stand-in: the first matched model gets exact info, others stay unmatched."""
-
-    def __init__(self) -> None:
-        self.calls = 0
-
-    def query_by_hash(self, sha256: str) -> CivitaiResult:
-        self.calls += 1
-        if self.calls == 1:
-            return CivitaiResult(
-                status="exact",
-                info=CivitaiInfo(
-                    model_name="Film Grain XL",
-                    version_name="v1.0",
-                    model_url="https://civitai.invalid/models/1001",
-                    version_url="https://civitai.invalid/model-versions/2001",
-                    base_model="SDXL 1.0",
-                ),
-            )
-        return CivitaiResult(status="unmatched", error_code="CIVITAI_NOT_FOUND", retryable=False)
-
-
 def _build_source() -> FixtureSource:
     source = FixtureSource()
     film_prompt = _make_comfy_prompt(
@@ -315,11 +292,10 @@ def _fixture_config(site: Path, *, title: str) -> None:
         "models": {
             "comfyui_root": None,
             "lora_dirs": [],
-            "civitai_base_url": "https://civitai.invalid",
         },
         "media": {"thumbnail_max_width": 360, "preview_max_width": 1440, "webp_quality": 82},
         "privacy": {"forbidden_strings": []},
-        "update": {"strict_mode": False, "civitai_query_enabled": True},
+        "update": {"strict_mode": False},
     }
     (site / "atlas.yaml").write_text(
         yaml.safe_dump(atlas_cfg, allow_unicode=True, sort_keys=False),
@@ -425,7 +401,6 @@ def main(argv: list[str] | None = None) -> int:
         paths=paths,
         site_dir=loaded.site_dir,
         source=source,  # type: ignore[arg-type]
-        civitai_client=FixtureCivitai(),  # type: ignore[arg-type]
         env=env,
     )
     outcome = pipeline.run_update(UpdateOptions())

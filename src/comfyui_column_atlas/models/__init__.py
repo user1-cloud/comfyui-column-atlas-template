@@ -1,9 +1,3 @@
-from comfyui_column_atlas.models.civitai import (
-    CIVITAI_PROTOCOL_VERSION,
-    CivitaiClient,
-    CivitaiInfo,
-    CivitaiResult,
-)
 from comfyui_column_atlas.models.discover import (
     DiscoveryResult,
     LocalLoraFile,
@@ -24,10 +18,6 @@ from comfyui_column_atlas.models.matching import (
 )
 
 __all__ = [
-    "CIVITAI_PROTOCOL_VERSION",
-    "CivitaiClient",
-    "CivitaiInfo",
-    "CivitaiResult",
     "DiscoveryResult",
     "HashCache",
     "LocalLoraFile",

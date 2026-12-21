@@ -90,7 +90,6 @@ export function buildModelRows(
     return {
       ...model,
       usages,
-      base_model: model.civitai?.base_model ?? null,
     };
   });
 }

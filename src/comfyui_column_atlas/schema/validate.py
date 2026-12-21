@@ -217,8 +217,6 @@ def validate_files(
                 )
             if model.sha256 is not None and not HEX64_RE.match(model.sha256):
                 errors.append(f"models.index.json: invalid sha256 for {model.model_key}")
-            if model.civitai_status in ("exact", "derived") and model.civitai is None:
-                errors.append(f"models.index.json: civitai info missing for {model.model_key}")
             for usage in model.usages:
                 detail = article_ids.get((usage.author_uid, usage.article_id))
                 if detail is None:

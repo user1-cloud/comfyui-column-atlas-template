@@ -3,11 +3,7 @@
   import { describeWeights } from '@/lib/format';
   import { buildCivitaiSearchUrl } from '@/lib/models';
   import { localizedUrl } from '@/lib/paths';
-  import {
-    civitaiStatusDescriptor,
-    localStatusDescriptor,
-    toneClasses,
-  } from '@/lib/status';
+  import { localStatusDescriptor, toneClasses } from '@/lib/status';
   import type { LoraUsage, ModelMini } from '@/types/data';
 
   interface Props {
@@ -20,18 +16,12 @@
   let { usage, model, locale, defaultLocale }: Props = $props();
 
   const weights = $derived(describeWeights(usage.strength_model, usage.strength_clip, locale));
-  const title = $derived(
-    model?.civitai_model_name || model?.marker || usage.model_key,
-  );
+  const title = $derived(model?.marker || usage.model_key);
   const localStatus = $derived(localStatusDescriptor(model?.local_status ?? 'not_checked'));
-  const civitaiStatus = $derived(civitaiStatusDescriptor(model?.civitai_status ?? 'not_checked'));
   const modelHref = $derived(
     localizedUrl(locale, defaultLocale, `models/#model-${encodeURIComponent(usage.model_key)}`),
   );
-  const verifiedCivitaiHref = $derived(model?.civitai_url ?? null);
-  const civitaiHref = $derived(
-    verifiedCivitaiHref ?? buildCivitaiSearchUrl(model?.marker ?? usage.model_key),
-  );
+  const civitaiHref = $derived(buildCivitaiSearchUrl(model?.marker ?? usage.model_key));
 </script>
 
 <article class="rounded-md border border-atlas-border bg-atlas-soft/50 p-3" aria-label={title}>
@@ -56,22 +46,14 @@
         <span>{t(locale, 'models.hashNone')}</span>
       {/if}
     </p>
-    {#if model?.base_model}
-      <p class="text-slate-500">
-        <span class="font-medium text-slate-600">{t(locale, 'models.thBaseModel')}:</span>
-        {model.base_model}
-      </p>
-    {/if}
     <p>
       <a href={civitaiHref} target="_blank" rel="noopener noreferrer" class="font-medium">
-        {t(locale, 'models.civitaiOpen')} <span aria-hidden="true">↗</span>
+        {t(locale, 'models.civitaiSearch')} <span aria-hidden="true">↗</span>
       </a>
     </p>
-    {#if !verifiedCivitaiHref}
-      <p class="text-[11px] leading-snug text-slate-500">
-        {t(locale, 'models.civitaiComputedNote')}
-      </p>
-    {/if}
+    <p class="text-[11px] leading-snug text-slate-500">
+      {t(locale, 'models.civitaiComputedNote')}
+    </p>
   </div>
 
   <div class="mt-2 flex flex-wrap gap-1.5">
@@ -87,9 +69,6 @@
   <div class="mt-2 flex flex-wrap gap-1.5">
     <span class={(['inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-xs font-medium', toneClasses(localStatus.tone)]).join(' ')}>
       <span aria-hidden="true">{localStatus.glyph}</span>{t(locale, localStatus.key)}
-    </span>
-    <span class={(['inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-xs font-medium', toneClasses(civitaiStatus.tone)]).join(' ')}>
-      <span aria-hidden="true">{civitaiStatus.glyph}</span>{t(locale, civitaiStatus.key)}
     </span>
   </div>
 </article>

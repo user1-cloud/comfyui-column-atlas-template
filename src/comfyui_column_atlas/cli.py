@@ -371,10 +371,10 @@ def cmd_update(
     cache_dir: str | None = typer.Option(None, "--cache-dir", help="Override cache directory."),
     offline: bool = typer.Option(False, "--offline", help="No network at all."),
     skip_fetch: bool = typer.Option(
-        False, "--skip-fetch", help="Skip Bilibili fetching; CivitAI still allowed."
+        False, "--skip-fetch", help="Skip Bilibili fetching and reuse cached data."
     ),
     force: list[str] | None = typer.Option(
-        None, "--force", help="Force rebuild stage: metadata/hash/civitai/media/export."
+        None, "--force", help="Force rebuild stage: metadata/hash/media/export."
     ),
     dry_run: bool = typer.Option(
         False, "--dry-run", help="Compute and preview without writing any persistent file."

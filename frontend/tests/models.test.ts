@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterArticles, filterModels, collectBaseModels, collectUsageAuthors } from '@/lib/filter';
+import { filterArticles, filterModels, collectUsageAuthors } from '@/lib/filter';
 import { buildArticleCards, buildModelRows, countAuthors, totalWorkflowImages } from '@/lib/models';
 import {
   authorsFixture,
@@ -31,7 +31,6 @@ describe('article data transformation', () => {
 describe('model reverse lookup and filters', () => {
   it('maps models to articles, images and weights per usage', () => {
     const alpha = rows.find((m) => m.model_key === 'lora_sha256_aaa')!;
-    expect(alpha.base_model).toBe('SDXL');
     expect(alpha.usages).toHaveLength(2);
     expect(alpha.usages.map((u) => u.article_title)).toEqual([
       'Alpha Synthetic Column',
@@ -51,18 +50,15 @@ describe('model reverse lookup and filters', () => {
     expect(beta.usages[0].author_name).toBe('Synthetic Author Two');
   });
 
-  it('filters by query, author, local status, civitai status and base model', () => {
-    expect(filterModels(rows, { query: 'alpha model', authorUid: '', localStatus: '', civitaiStatus: '', baseModel: '' }).map((m) => m.marker)).toEqual(['alpha-lora']);
-    expect(filterModels(rows, { query: '', authorUid: '900000000002', localStatus: '', civitaiStatus: '', baseModel: '' })).toHaveLength(2);
-    expect(filterModels(rows, { query: '', authorUid: '', localStatus: 'missing', civitaiStatus: '', baseModel: '' }).map((m) => m.marker)).toEqual(['gamma-lora']);
-    expect(filterModels(rows, { query: '', authorUid: '', localStatus: '', civitaiStatus: 'query_failed', baseModel: '' }).map((m) => m.marker)).toEqual(['gamma-lora']);
-    expect(filterModels(rows, { query: '', authorUid: '', localStatus: '', civitaiStatus: '', baseModel: 'SDXL' }).map((m) => m.marker)).toEqual(['alpha-lora']);
-    expect(filterModels(rows, { query: 'c'.repeat(16), authorUid: '900000000001', localStatus: '', civitaiStatus: '', baseModel: '' })).toEqual([]);
-    expect(filterModels(rows, { query: 'a'.repeat(16), authorUid: '', localStatus: '', civitaiStatus: '', baseModel: '' }).map((m) => m.marker)).toEqual(['alpha-lora']);
+  it('filters by query, author and local status', () => {
+    expect(filterModels(rows, { query: 'alpha', authorUid: '', localStatus: '' }).map((m) => m.marker)).toEqual(['alpha-lora']);
+    expect(filterModels(rows, { query: '', authorUid: '900000000002', localStatus: '' })).toHaveLength(2);
+    expect(filterModels(rows, { query: '', authorUid: '', localStatus: 'missing' }).map((m) => m.marker)).toEqual(['gamma-lora']);
+    expect(filterModels(rows, { query: 'c'.repeat(16), authorUid: '900000000001', localStatus: '' })).toEqual([]);
+    expect(filterModels(rows, { query: 'a'.repeat(16), authorUid: '', localStatus: '' }).map((m) => m.marker)).toEqual(['alpha-lora']);
   });
 
   it('collects filter option values deterministically', () => {
-    expect(collectBaseModels(rows)).toEqual(['SDXL']);
     expect(collectUsageAuthors(rows)).toEqual([
       { uid: '900000000001', name: 'Synthetic Author One' },
       { uid: '900000000002', name: 'Synthetic Author Two' },
@@ -73,6 +69,5 @@ describe('model reverse lookup and filters', () => {
     const gamma = rows.find((m) => m.marker === 'gamma-lora')!;
     expect(gamma.usages).toEqual([]);
     expect(gamma.local_status).toBe('missing');
-    expect(gamma.civitai_status).toBe('query_failed');
   });
 });

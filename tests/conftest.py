@@ -13,7 +13,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from comfyui_column_atlas.config.models import AppConfig  # noqa: E402
 from comfyui_column_atlas.config.paths import resolve_paths  # noqa: E402
-from comfyui_column_atlas.models.civitai import CivitaiResult  # noqa: E402
 from comfyui_column_atlas.pipeline.update import AtlasPipeline, UpdateOptions  # noqa: E402
 from comfyui_column_atlas.sources.base import (  # noqa: E402
     ColumnSummary,
@@ -292,19 +291,6 @@ class FakeSource:
         return self.images[url]
 
 
-class FakeCivitai:
-    def __init__(self, results: dict[str, CivitaiResult] | None = None) -> None:
-        self.results = results or {}
-        self.calls: list[str] = []
-
-    def query_by_hash(self, sha256: str) -> CivitaiResult:
-        self.calls.append(sha256)
-        result = self.results.get(sha256)
-        if result is None:
-            return CivitaiResult("unmatched", error_code="CIVITAI_NOT_FOUND", retryable=False)
-        return result
-
-
 @pytest.fixture
 def fake_env() -> dict[str, str]:
     return dict(FAKE_ENV)
@@ -315,7 +301,6 @@ def write_site_config(
     *,
     uids: list[str] | None = None,
     lora_dirs: list[Path] | None = None,
-    civitai_base_url: str = "https://civitai.invalid",
     forbidden: list[str] | None = None,
     extra_models: dict[str, Any] | None = None,
 ) -> AppConfig:
@@ -340,7 +325,6 @@ def write_site_config(
         "models": {
             "comfyui_root": None,
             "lora_dirs": [str(p) for p in (lora_dirs or [])],
-            "civitai_base_url": civitai_base_url,
             "name_overrides": {},
         },
         "media": {"thumbnail_max_width": 32, "preview_max_width": 64, "webp_quality": 80},
@@ -352,7 +336,7 @@ def write_site_config(
             "description": "Synthetic test site",
         },
         "privacy": {"forbidden_strings": forbidden or []},
-        "update": {"strict_mode": False, "civitai_query_enabled": True},
+        "update": {"strict_mode": False},
     }
     if extra_models:
         cfg["models"].update(extra_models)
@@ -373,10 +357,10 @@ def site_builder(tmp_path: Path):
         uids: list[str] | None = None,
         lora_dirs: list[Path] | None = None,
         forbidden: list[str] | None = None,
-    ) -> tuple[Path, AppConfig, FakeSource, FakeCivitai]:
+    ) -> tuple[Path, AppConfig, FakeSource]:
         site = tmp_path / "site"
         cfg = write_site_config(site, uids=uids, lora_dirs=lora_dirs, forbidden=forbidden)
-        return site, cfg, FakeSource(), FakeCivitai()
+        return site, cfg, FakeSource()
 
     return _build
 
@@ -385,7 +369,6 @@ def run_pipeline(
     site: Path,
     cfg: AppConfig,
     source: FakeSource,
-    civitai: FakeCivitai | None = None,
     *,
     offline: bool = False,
     skip_fetch: bool = False,
@@ -398,7 +381,6 @@ def run_pipeline(
         paths=paths,
         site_dir=site,
         source=source,
-        civitai_client=civitai,  # type: ignore[arg-type]
         env=FAKE_ENV,
     )
     return pipe.run_update(

@@ -1,23 +1,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date
 from typing import Any
 
 from comfyui_column_atlas.metadata.loras import normalize_marker
-from comfyui_column_atlas.models.civitai import (
-    CIVITAI_PROTOCOL_VERSION,
-    CivitaiClient,
-    CivitaiResult,
-)
 from comfyui_column_atlas.models.discover import DiscoveryResult, LocalLoraFile
 from comfyui_column_atlas.models.hashing import HashCache
-from comfyui_column_atlas.schema.v1 import (
-    CivitaiInfoModel,
-    LoraUsageRecord,
-    ModelRecord,
-)
-from comfyui_column_atlas.sources.base import SourceError
+from comfyui_column_atlas.schema.v1 import LoraUsageRecord, ModelRecord
 
 TEMP_KEY_PREFIX = "lora_name_"
 SHA_KEY_PREFIX = "lora_sha256_"
@@ -49,14 +38,7 @@ class ModelMatchContext:
     scan_available: bool
     discovery: DiscoveryResult
     hash_cache: HashCache
-    civitai_client: CivitaiClient | None
-    civitai_base_url: str
-    civitai_query_enabled: bool
-    civitai_negative_ttl_days: int
-    offline: bool
     force_hash: bool
-    force_civitai: bool
-    today: date
     name_overrides: dict[str, str] = field(default_factory=dict)
 
 
@@ -73,32 +55,6 @@ def _pick_override(overrides: dict[str, str], normalized_marker: str) -> str | N
     for key, filename in overrides.items():
         if normalize_marker(key) == normalized_marker:
             return filename.replace("\\", "/").split("/")[-1]
-    return None
-
-
-def _negative_cache_fresh(checked_at: Any, today: date, ttl_days: int) -> bool:
-    if ttl_days <= 0 or not isinstance(checked_at, str):
-        return False
-    try:
-        checked = date.fromisoformat(checked_at[:10])
-    except ValueError:
-        return False
-    return (today - checked).days < ttl_days
-
-
-def _civitai_reusable(
-    prior: dict[str, Any] | None, sha: str, ctx: ModelMatchContext
-) -> dict[str, Any] | None:
-    if not prior or prior.get("sha256") != sha:
-        return None
-    status = prior.get("civitai_status")
-    if status in ("exact", "derived"):
-        return prior
-    if status == "unmatched" and not ctx.force_civitai:
-        if _negative_cache_fresh(
-            prior.get("civitai_checked_at"), ctx.today, ctx.civitai_negative_ttl_days
-        ):
-            return prior
     return None
 
 
@@ -137,7 +93,6 @@ def resolve_models(
         local_status = "not_checked"
         sha: str | None = None
         local_filename: str | None = None
-        conflict = False
 
         if ctx.scan_available:
             candidates = list(ctx.discovery.by_marker.get(norm, []))
@@ -167,7 +122,6 @@ def resolve_models(
                     local_filename = chosen[0].filename
                     sha = chosen[1]
                 else:
-                    conflict = True
                     local_status = "not_checked"
                     issues.append(
                         {
@@ -189,49 +143,6 @@ def resolve_models(
                     sha = prev_sha
             else:
                 local_status = "not_checked"
-
-        civitai_status = "not_checked"
-        civitai_info: dict[str, Any] | None = None
-        checked_at: str | None = None
-
-        if sha:
-            reusable = _civitai_reusable(prior, sha, ctx)
-            if (
-                ctx.offline
-                or not ctx.civitai_query_enabled
-                or not ctx.civitai_base_url
-                or ctx.civitai_client is None
-            ):
-                if reusable:
-                    civitai_status = reusable.get("civitai_status", "not_checked")
-                    civitai_info = reusable.get("civitai")
-                    checked_at = reusable.get("civitai_checked_at")
-            elif reusable is not None:
-                civitai_status = reusable.get("civitai_status", "not_checked")
-                civitai_info = reusable.get("civitai")
-                checked_at = reusable.get("civitai_checked_at")
-            else:
-                assert ctx.civitai_client is not None
-                result: CivitaiResult = ctx.civitai_client.query_by_hash(sha)
-                civitai_status = result.status
-                if result.status in ("exact", "derived", "unmatched"):
-                    checked_at = ctx.today.isoformat()
-                if result.info is not None:
-                    civitai_info = result.info.to_dict()
-                if result.status == "query_failed":
-                    issues.append(
-                        {
-                            "scope": "model",
-                            "code": result.error_code or "CIVITAI_QUERY_FAILED",
-                            "model_key": sha_model_key(sha),
-                            "retryable": bool(result.retryable),
-                        }
-                    )
-        elif prior and not ctx.scan_available and not conflict:
-            # Preserve previously committed CivitAI state when no local scan is available.
-            civitai_status = prior.get("civitai_status", "not_checked")
-            civitai_info = prior.get("civitai")
-            checked_at = prior.get("civitai_checked_at")
 
         temp_key = temp_model_key(norm)
         model_key = sha_model_key(sha) if sha else temp_key
@@ -257,8 +168,6 @@ def resolve_models(
             local_filename=local_filename,
             sha256=sha,
             local_status=local_status,  # type: ignore[arg-type]
-            civitai_status=civitai_status,  # type: ignore[arg-type]
-            civitai=CivitaiInfoModel.model_validate(civitai_info) if civitai_info else None,
             usages=usage_records,
         )
         records.append((norm, record))
@@ -268,9 +177,6 @@ def resolve_models(
             "sha256": sha,
             "local_filename": local_filename,
             "local_status": local_status,
-            "civitai_status": civitai_status,
-            "civitai": civitai_info,
-            "civitai_checked_at": checked_at,
         }
 
     records.sort(key=lambda item: (item[0], item[1].model_key))
@@ -289,10 +195,8 @@ def resolve_models(
 
 
 __all__ = [
-    "CIVITAI_PROTOCOL_VERSION",
     "ModelMatchContext",
     "ModelResolution",
-    "SourceError",
     "UsageInput",
     "resolve_models",
     "sha_model_key",

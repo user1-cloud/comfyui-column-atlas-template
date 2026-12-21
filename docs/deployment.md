@@ -83,7 +83,7 @@ python scripts/build_fixture_site.py --into <site-repo> [--build]   # 不覆盖�
 
 - 触发：`workflow_dispatch` 与每日定时（`17 2 * * *`，UTC）。
 - 权限：`contents: write`（仅用于提交更新后的公开数据）。
-- 缓存 `.cache` 与 `.originals`；注入 `secrets.BILIBILI_COOKIE` 与可选的 `secrets.CIVITAI_TOKEN` 环境变量。
+- 缓存 `.cache` 与 `.originals`；注入可选的 `secrets.BILIBILI_COOKIE` 环境变量。
 - 流程：`atlas update` → `validate` → 前端测试/构建 → `privacy-scan` → 只 `git add data state public/media` 并检查没有暂存其他路径 → 使用 `github-actions[bot]` 身份提交推送。
 - 失败或降级时不会写入新的损坏数据；如配置了告警可在仓库通知中查看失败运行。
 
@@ -109,7 +109,7 @@ python scripts/build_fixture_site.py --into <site-repo> [--build]   # 不覆盖�
 3. 编辑 `content/zh-CN/about.md` 与 `content/en/about.md`（纠错联系方式、数据说明）。
 4. 配置 GitHub 仓库：
    - Settings → Pages → Source 选择 **GitHub Actions**；
-   - Settings → Secrets and variables → Actions 新增 `BILIBILI_COOKIE`（推荐，降低风控概率）与可选的 `CIVITAI_TOKEN`；
+   - Settings → Secrets and variables → Actions 按需新增 `BILIBILI_COOKIE`；
    - 若模板仓库是私有的，给站点仓库配置只读部署密钥/Token，使 Actions 能检出模板；
    - 若站点使用项目子路径，确认 `site.config.yaml` 的 `base` 为 `/<repo>/`（Actions 使用仓库配置的 `base`）。
 5. 手动触发一次 `update-data.yml` 生成真实数据（或先本地 `atlas update` 验证），再运行/等待 `deploy-pages.yml` 发布。

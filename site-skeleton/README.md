@@ -15,7 +15,7 @@ A static ComfyUI column atlas generated from public Bilibili columns. Site scope
 | `content/<locale>/about.md` | Site-level copy for each locale. |
 | `data/` | Generated, sanitized public JSON (committed). |
 | `public/media/` | Generated thumbnails and previews only (committed). |
-| `state/` | Public-safe incremental state: hashes, matches, column summaries (committed). |
+| `state/` | Public-safe incremental state: hashes, local model status, column summaries (committed). |
 | `dist/` | Static site build output (ignored). |
 
 Private files that must never be committed: `atlas.local.yaml`, `.env`, `.cache/`, `.originals/`, `logs/`, `.venv/`, `.atlas-template/`.
@@ -33,7 +33,7 @@ atlas build --config atlas.yaml --template-dir ..\comfyui-column-atlas-template
 atlas privacy-scan --root . --config atlas.yaml
 ```
 
-Optional credentials are injected through environment variables only (`BILIBILI_COOKIE`, `CIVITAI_TOKEN`); they never belong in YAML or commits. Without a cookie the updater tries public access first and degrades to cached data when Bilibili rejects the request.
+Optional credentials are injected through environment variables only (`BILIBILI_COOKIE`); they never belong in YAML or commits. Without a cookie the updater tries public access first and degrades to cached data when Bilibili rejects the request.
 
 ## GitHub Actions
 

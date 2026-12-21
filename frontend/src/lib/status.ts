@@ -20,21 +20,6 @@ export function localStatusDescriptor(status: string): StatusDescriptor {
   }
 }
 
-export function civitaiStatusDescriptor(status: string): StatusDescriptor {
-  switch (status) {
-    case 'exact':
-      return { key: 'status.civitai.exact', tone: 'ok', glyph: '✓' };
-    case 'derived':
-      return { key: 'status.civitai.derived', tone: 'warn', glyph: '≈' };
-    case 'unmatched':
-      return { key: 'status.civitai.unmatched', tone: 'neutral', glyph: '–' };
-    case 'query_failed':
-      return { key: 'status.civitai.query_failed', tone: 'bad', glyph: '!' };
-    default:
-      return { key: 'status.civitai.not_checked', tone: 'neutral', glyph: '?' };
-  }
-}
-
 export function parseStatusDescriptor(status: string): StatusDescriptor {
   switch (status) {
     case 'ok':

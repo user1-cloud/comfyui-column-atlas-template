@@ -159,7 +159,7 @@ def _env_sensitive_values(env: Mapping[str, str]) -> list[tuple[str, str]]:
     computer = env.get("COMPUTERNAME") or env.get("HOSTNAME") or ""
     if len(computer) >= 4:
         pairs.append(("ENV_HOSTNAME", computer))
-    for key in ("BILIBILI_COOKIE", "CIVITAI_TOKEN"):
+    for key in ("BILIBILI_COOKIE",):
         value = env.get(key)
         if value and len(value) >= 6:
             pairs.append(("ENV_SECRET", value))

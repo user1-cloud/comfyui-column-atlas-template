@@ -1,46 +1,5 @@
 {
   "$defs": {
-    "CivitaiInfoModel": {
-      "additionalProperties": false,
-      "properties": {
-        "base_model": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Base Model"
-        },
-        "model_name": {
-          "title": "Model Name",
-          "type": "string"
-        },
-        "model_url": {
-          "title": "Model Url",
-          "type": "string"
-        },
-        "version_name": {
-          "title": "Version Name",
-          "type": "string"
-        },
-        "version_url": {
-          "title": "Version Url",
-          "type": "string"
-        }
-      },
-      "required": [
-        "model_name",
-        "version_name",
-        "model_url",
-        "version_url"
-      ],
-      "title": "CivitaiInfoModel",
-      "type": "object"
-    },
     "LoraUsageRecord": {
       "additionalProperties": false,
       "properties": {
@@ -92,29 +51,6 @@
     "ModelRecord": {
       "additionalProperties": false,
       "properties": {
-        "civitai": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/CivitaiInfoModel"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "civitai_status": {
-          "default": "not_checked",
-          "enum": [
-            "exact",
-            "derived",
-            "unmatched",
-            "not_checked",
-            "query_failed"
-          ],
-          "title": "Civitai Status",
-          "type": "string"
-        },
         "kind": {
           "const": "lora",
           "default": "lora",

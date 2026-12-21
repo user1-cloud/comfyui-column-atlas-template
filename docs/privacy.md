@@ -10,9 +10,9 @@
 | `state/` | 可公开提交（无敏感内容） | 增量状态、模型状态与适配器版本 |
 | `atlas.local.yaml`、`.env` | 仅本地，已忽略 | 本机 ComfyUI 路径、LoRA 目录等 |
 | `.cache/`、`.originals/`、`logs/`、`node_modules/`、`.atlas-template/` | 私有/临时，已忽略且不扫描 | HTTP 缓存、B 站原图、运行日志、依赖与模板检出 |
-| 环境变量 `BILIBILI_COOKIE`、`CIVITAI_TOKEN` | 仅运行时 | 仅从环境注入，不落盘、不写入配置或公开数据 |
+| 环境变量 `BILIBILI_COOKIE` | 仅运行时 | 仅从环境注入，不落盘、不写入配置或公开数据 |
 
-Cookie 只通过 `BILIBILI_COOKIE`（或 `sources.bilibili.cookie_env` 指定的变量名）读取；`BilibiliClient` 将其放入请求头，重定向与日志中不会回显。`CivitaiClient` 使用 `Bearer` 头，不写入 URL。
+Cookie 只通过 `BILIBILI_COOKIE`（或 `sources.bilibili.cookie_env` 指定的变量名）读取；`BilibiliClient` 将其放入请求头，重定向与日志中不会回显。
 
 ## 生成时的最小化
 
@@ -57,7 +57,7 @@ atlas privacy-scan --root <site-or-output-dir> [--config atlas.yaml] [--forbidde
 | `ENV_USERNAME` | 当前系统用户名（或家目录名），要求独立词边界，避免哈希串内的偶然字母组合 |
 | `ENV_HOME_DIR` | 当前 `HOME`/`USERPROFILE` 路径（统一斜杠后比较） |
 | `ENV_HOSTNAME` | 当前 `COMPUTERNAME`/`HOSTNAME` |
-| `ENV_SECRET` | 当前 `BILIBILI_COOKIE` / `CIVITAI_TOKEN` 的完整值 |
+| `ENV_SECRET` | 当前 `BILIBILI_COOKIE` 的完整值 |
 | `PRIVATE_STRING` | `--forbidden` 或配置 `privacy.forbidden_strings` |
 | `IMAGE_METADATA:*` / `IMAGE_UNREADABLE` | 衍生图片中的嵌入元数据或读取失败 |
 
@@ -66,7 +66,7 @@ atlas privacy-scan --root <site-or-output-dir> [--config atlas.yaml] [--forbidde
 ## 模板仓库清洁约定
 
 - 模板源码、文档、测试、夹具、站点骨架与 Actions 中不出现真实 UP 主 UID、真实作者名、真实 B 站链接数据、本机绝对路径、Cookie、邮箱或维护者身份。
-- 测试与夹具统一使用虚构 UID（如 `900000000001`）、`example.invalid` / `civitai.invalid` 域名与合成作者名。
+- 测试与夹具统一使用虚构 UID（如 `900000000001`）、`example.invalid` 域名与合成作者名。
 - `.gitignore` 忽略 `atlas.local.yaml`、`.env*`、Cookie 文件、`.cache`、`.originals`、`logs`、`dist`、`.astro`、`.atlas-template`、`.fixture-site`、`build-info.json` 等。
 - 工作流默认最小权限，`pull_request` 触发的工作流不引用 secrets；发布 Pages 的 deploy job 才授予 `pages: write` 与 `id-token: write`。
 

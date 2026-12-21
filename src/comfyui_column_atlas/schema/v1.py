@@ -7,7 +7,6 @@ from pydantic import BaseModel, ConfigDict, Field
 from comfyui_column_atlas import SCHEMA_VERSION
 
 LocalStatus = Literal["present", "missing", "not_checked"]
-CivitaiStatus = Literal["exact", "derived", "unmatched", "not_checked", "query_failed"]
 
 
 class SchemaModel(BaseModel):
@@ -104,14 +103,6 @@ class ArticlesIndexFile(SchemaModel):
     articles: list[ArticleSummary] = Field(default_factory=list)
 
 
-class CivitaiInfoModel(SchemaModel):
-    model_name: str
-    version_name: str
-    model_url: str
-    version_url: str
-    base_model: str | None = None
-
-
 class LoraUsageRecord(SchemaModel):
     author_uid: str
     article_id: str
@@ -127,8 +118,6 @@ class ModelRecord(SchemaModel):
     local_filename: str | None = None
     sha256: str | None = None
     local_status: LocalStatus = "not_checked"
-    civitai_status: CivitaiStatus = "not_checked"
-    civitai: CivitaiInfoModel | None = None
     usages: list[LoraUsageRecord] = Field(default_factory=list)
 
 

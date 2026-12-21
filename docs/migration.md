@@ -1,6 +1,6 @@
 # 旧原型数据迁移
 
-`atlas migrate legacy` 把旧版图鉴原型留下的 JSON / SQLite 数据只读导入新 Schema，复用已有模型哈希与 C 站匹配结果，并保持重复执行幂等。
+`atlas migrate legacy` 把旧版图鉴原型留下的 JSON / SQLite 数据只读导入新 Schema，复用已有模型哈希与本地状态，并保持重复执行幂等。
 
 ```bash
 # 先预览（不写任何文件）
@@ -53,7 +53,7 @@ atlas migrate legacy --source ./legacy-data --config atlas.yaml --local-config a
   - 有合法 SHA-256（64 位十六进制）时用 `lora_sha256_<sha>`；
   - 否则优先用旧模型元数据或已有状态中同标记名的哈希生成 `lora_sha256_<sha>`；
   - 再否则用 `lora_name_<规范化标记>`。
-- 旧模型元数据（`name`/`marker`/`filename`/`lora_name`，`sha256`、`local_filename`、`local_status`、`civitai_status`、`civitai`）会被复用；非法状态归一为 `not_checked`。已有 `state/models` 中的 C 站结果、哈希与本地文件名不会丢。
+- 旧模型元数据（`name`/`marker`/`filename`/`lora_name`，`sha256`、`local_filename`、`local_status`）会被复用；非法状态归一为 `not_checked`。旧数据中的 `civitai_status`/`civitai` 字段会被忽略，不会写入新的公开数据或状态。
 
 ## 过滤与幂等
 

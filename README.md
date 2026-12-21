@@ -43,12 +43,12 @@ uv run atlas init-site ../my-atlas-site --uid 900000000001
 - UID 使用字符串，数组配置重复传参：`--uid 900000000001 --uid 900000000002`，或 CLI/环境变量覆盖配置文件。
 - ComfyUI：`--comfyui-root DIR` 或重复的 `--lora-dir DIR`；只给根目录时只检查 `models/loras`、`models/Lora`、`models/lora`，不递归扫描整盘。没有 ComfyUI 时模型状态为 `not_checked`，已有公开状态保持不变。
 - Cookie：仅通过 `BILIBILI_COOKIE`（或 `sources.bilibili.cookie_env` 指定变量）注入；未配置时尝试公开访问，失败则保留旧数据并标记降级。
-- CivitAI 查询基址通过 `models.civitai_base_url` 配置（示例为 `https://civitai.red`），留空即不查询。
+- 不进行在线 C 站匹配，也不需要相关 Token；页面上的 C 站链接仅按模型名推算并附免责声明。
 
 ## 一键更新
 
 ```bash
-# 完整更新：抓取 B 站 -> 解析工作流 -> 本地模型匹配 -> C 站查询 -> 生成数据
+# 完整更新：抓取 B 站 -> 解析工作流 -> 本地模型匹配与哈希 -> 生成数据
 uv run atlas update
 
 # 多 UID 覆盖配置文件
@@ -60,11 +60,11 @@ uv run atlas update --dry-run
 # 完全离线：只用本地缓存和已有查询结果
 uv run atlas update --offline
 
-# 跳过 B 站抓取，仍允许 C 站查询
+# 跳过 B 站抓取，复用已缓存数据
 uv run atlas update --skip-fetch
 
-# 按阶段强制重建：metadata / hash / civitai / media / export
-uv run atlas update --force metadata --force civitai
+# 按阶段强制重建：metadata / hash / media / export
+uv run atlas update --force metadata --force hash
 
 # 校验数据、引用完整性、媒体文件
 uv run atlas validate
@@ -126,7 +126,7 @@ pnpm --dir frontend e2e           # Playwright 冒烟（需先构建夹具并安
 
 ## 旧原型迁移
 
-见 [docs/migration.md](docs/migration.md)：只读盘点 → 新 Schema 过滤 → 模型哈希/C 站结果复用 → 幂等导入。
+见 [docs/migration.md](docs/migration.md)：只读盘点 → 新 Schema 过滤 → 模型哈希/本地状态复用 → 幂等导入。
 
 ## 部署
 

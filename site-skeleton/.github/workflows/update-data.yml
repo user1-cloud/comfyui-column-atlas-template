@@ -78,7 +78,6 @@ jobs:
       - name: Update data
         env:
           BILIBILI_COOKIE: ${{ secrets.BILIBILI_COOKIE }}
-          CIVITAI_TOKEN: ${{ secrets.CIVITAI_TOKEN }}
         run: atlas update --config atlas.yaml
 
       - name: Validate public data

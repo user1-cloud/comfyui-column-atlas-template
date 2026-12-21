@@ -29,30 +29,22 @@ export interface ModelFilters {
   query: string;
   authorUid: string;
   localStatus: string;
-  civitaiStatus: string;
-  baseModel: string;
 }
 
 export const EMPTY_MODEL_FILTERS: ModelFilters = {
   query: '',
   authorUid: '',
   localStatus: '',
-  civitaiStatus: '',
-  baseModel: '',
 };
 
 export function modelMatchesQuery(model: ModelRecord | ModelRow, rawQuery: string): boolean {
   const q = rawQuery.trim().toLowerCase();
   if (!q) return true;
-  const civitai = model.civitai;
   const parts: Array<string | null | undefined> = [
     model.model_key,
     model.marker,
     model.local_filename,
     model.sha256,
-    civitai?.model_name,
-    civitai?.version_name,
-    civitai?.base_model,
   ];
   return parts.some((part) => typeof part === 'string' && part.toLowerCase().includes(q));
 }
@@ -64,18 +56,8 @@ export function filterModels(models: ModelRow[], filters: ModelFilters): ModelRo
       return false;
     }
     if (filters.localStatus && model.local_status !== filters.localStatus) return false;
-    if (filters.civitaiStatus && model.civitai_status !== filters.civitaiStatus) return false;
-    if (filters.baseModel && (model.base_model ?? '') !== filters.baseModel) return false;
     return true;
   });
-}
-
-export function collectBaseModels(models: ModelRow[]): string[] {
-  const set = new Set<string>();
-  for (const model of models) {
-    if (model.base_model) set.add(model.base_model);
-  }
-  return [...set].sort((a, b) => a.localeCompare(b));
 }
 
 export function collectUsageAuthors(models: ModelRow[]): Array<{ uid: string; name: string }> {

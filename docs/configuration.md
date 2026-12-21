@@ -38,8 +38,6 @@ paths:
 models:
   comfyui_root: null
   lora_dirs: []
-  civitai_base_url: https://civitai.red
-  civitai_cache_days: 7
   name_overrides: {}
 media:
   thumbnail_max_width: 360
@@ -55,7 +53,6 @@ privacy:
   forbidden_strings: []
 update:
   strict_mode: false
-  civitai_query_enabled: true
 ```
 
 ### 字段说明
@@ -65,7 +62,7 @@ update:
 - `paths`：公开输出目录与私有缓存/原图/状态/日志目录。日志、`.cache`、`.originals` 必须保持忽略；`data/` 与 `public/media/` 可提交。
 - `models.comfyui_root`：ComfyUI 根目录。留空则不做本地模型匹配，已有状态不变，新模型标记为 `not_checked`。
 - `models.lora_dirs`：显式 LoRA 目录列表，会覆盖根目录推导。只检查 `models/loras`、`models/Lora`、`models/lora`，不会递归扫描整块磁盘。
-- `models.civitai_base_url`：CivitAI 兼容的 by-hash API 基址；留空则完全跳过查询（状态 `not_checked`）。`name_overrides` 可为标记名配置展示覆盖。
+- `models.name_overrides`：按 LoRA 标记名覆盖本地匹配文件名。本工具不进行在线 C 站查询，页面上的 C 站链接仅由模型名推算，不保证存在对应模型。
 - `media`：缩略图/预览图最大宽度与 WebP 质量；原图永不发布。
 - `privacy.forbidden_strings`：额外禁止出现在公开产物中的字符串（额外隐私扫描规则）。
 - `update.strict_mode`：为 `true` 时，任何降级/部分失败都会让 `update` 返回非零退出码；`--strict` 可临时开启。
@@ -97,7 +94,6 @@ site:
 | `ATLAS_OUTPUT_DIR` / `ATLAS_MEDIA_DIR` / `ATLAS_STATE_DIR` / `ATLAS_CACHE_DIR` / `ATLAS_ORIGINALS_DIR` / `ATLAS_LOGS_DIR` | 覆盖对应路径 |
 | `ATLAS_BASE` | 覆盖站点 `base` |
 | `ATLAS_STRICT_MODE` | 覆盖严格模式 |
-| `ATLAS_CIVITAI_BASE_URL` | 覆盖 CivitAI 兼容查询基址 |
 | `ATLAS_TEMPLATE_DIR` | 模板仓库检出目录（找不到 `site/.atlas-template` 时使用） |
 | `ATLAS_PNPM` | 指定执行前端构建的 pnpm 可执行文件 |
 | `ATLAS_SITE_DIR` / `ATLAS_OUT_DIR` / `ATLAS_TEMPLATE_VERSION` | 通常由 `atlas build` 注入前端，不需要手工设置 |

@@ -153,7 +153,7 @@ def configure_logging(
 ) -> logging.Logger:
     secrets: list[str] = []
     if env:
-        for key in ("BILIBILI_COOKIE", "CIVITAI_TOKEN"):
+        for key in ("BILIBILI_COOKIE",):
             if env.get(key):
                 secrets.append(str(env[key]))
     logger = logging.getLogger("comfyui_column_atlas")
