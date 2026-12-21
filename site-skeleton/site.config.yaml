@@ -2,7 +2,7 @@
 # out of this file; they belong in the ignored atlas.local.yaml.
 site:
   title: "My ComfyUI Atlas"
-  description: "A public atlas of ComfyUI workflows, prompts and LoRA usage shared in Bilibili columns."
+  description: "A static atlas of ComfyUI workflows, prompts and LoRA usage built from a local column archive."
   default_locale: "zh-CN"
   locales:
     - "zh-CN"

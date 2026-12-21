@@ -40,16 +40,16 @@ def test_version_command_outputs_json():
 
 def test_init_site_creates_repo_skeleton_and_substitutes_placeholders(tmp_path: Path):
     dest = tmp_path / "new-site"
+    archive = tmp_path / "local-archive"
+    archive.mkdir()
     result = _invoke(
         [
             "init-site",
             str(dest),
             "--title",
             "Synthetic Atlas Site",
-            "--uid",
-            "900000000001",
-            "--uid",
-            "900000000002",
+            "--local-root",
+            str(archive),
             "--template-repo",
             "synthetic-owner/comfyui-column-atlas-template",
             "--ref",
@@ -64,6 +64,7 @@ def test_init_site_creates_repo_skeleton_and_substitutes_placeholders(tmp_path: 
     files = set(payload["files"])
     for expected in (
         "atlas.yaml",
+        "atlas.local.yaml",
         "site.config.yaml",
         "template.lock.json",
         "README.md",
@@ -72,14 +73,16 @@ def test_init_site_creates_repo_skeleton_and_substitutes_placeholders(tmp_path: 
         "content/zh-CN/about.md",
         "content/en/about.md",
         ".github/workflows/validate.yml",
-        ".github/workflows/update-data.yml",
         ".github/workflows/deploy-pages.yml",
     ):
         assert expected in files, expected
+    assert ".github/workflows/update-data.yml" not in files
 
     atlas = yaml.safe_load((dest / "atlas.yaml").read_text(encoding="utf-8"))
-    assert atlas["sources"]["bilibili"]["uids"] == ["900000000001", "900000000002"]
-    assert '- "${BILIBILI_UID}"' not in (dest / "atlas.yaml").read_text(encoding="utf-8")
+    assert atlas["sources"]["local"]["root"] == ""
+    assert "bilibili" not in atlas["sources"]
+    local_cfg = yaml.safe_load((dest / "atlas.local.yaml").read_text(encoding="utf-8"))
+    assert local_cfg["sources"]["local"]["root"] == str(archive.resolve())
     site_cfg = yaml.safe_load((dest / "site.config.yaml").read_text(encoding="utf-8"))
     assert site_cfg["site"]["title"] == "Synthetic Atlas Site"
     lock = json.loads((dest / "template.lock.json").read_text(encoding="utf-8"))
@@ -95,31 +98,20 @@ def test_init_site_creates_repo_skeleton_and_substitutes_placeholders(tmp_path: 
     loaded = load_config(dest / "atlas.yaml", env=FAKE_ENV)
     cfg = loaded.config
     assert cfg.site.title == "Synthetic Atlas Site"
-    assert cfg.sources.bilibili.uids == ["900000000001", "900000000002"]
+    assert cfg.sources.local.root == str(archive.resolve())
 
 
-def test_init_site_keeps_placeholder_without_uid_and_rejects_non_empty_destination(tmp_path: Path):
-    dest = tmp_path / "placeholder-site"
+def test_init_site_without_local_root_rejects_non_empty_destination(tmp_path: Path):
+    dest = tmp_path / "empty-site"
     result = _invoke(["init-site", str(dest), "--template-dir", str(TEMPLATE_ROOT)])
     assert result.exit_code == 0, result.output
-    assert '- "${BILIBILI_UID}"' in (dest / "atlas.yaml").read_text(encoding="utf-8")
+    assert not (dest / "atlas.local.yaml").exists()
+    atlas = yaml.safe_load((dest / "atlas.yaml").read_text(encoding="utf-8"))
+    assert atlas["sources"]["local"]["root"] == ""
 
     again = _invoke(["init-site", str(dest), "--template-dir", str(TEMPLATE_ROOT)])
     assert again.exit_code == 2
     assert "not empty" in again.output
-
-    bad_uid = _invoke(
-        [
-            "init-site",
-            str(tmp_path / "bad-uid"),
-            "--uid",
-            "not-a-uid",
-            "--template-dir",
-            str(TEMPLATE_ROOT),
-        ]
-    )
-    assert bad_uid.exit_code == 2
-    assert "invalid UID" in bad_uid.output
 
 
 def test_export_schemas_writes_all_v1_files(tmp_path: Path):

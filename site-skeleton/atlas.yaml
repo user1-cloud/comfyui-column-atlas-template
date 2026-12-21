@@ -1,14 +1,11 @@
 schema_version: "1.0.0"
 
 sources:
-  bilibili:
-    # Public UID list. Replace `${BILIBILI_UID}` with one or more numeric UIDs,
-    # or run `atlas init-site --uid <uid>` when creating the site repository.
-    uids:
-      - "${BILIBILI_UID}"
-    request_interval_ms: 1200
-    max_retries: 3
-    cookie_env: "BILIBILI_COOKIE"
+  # Pure local mode: read a pre-crawled archive (清单.json + article folders)
+  # without any online API or Cookie. Keep this empty in the public config and
+  # set the machine path in the ignored atlas.local.yaml (or ATLAS_LOCAL_ROOT).
+  local:
+    root: ""
 
 paths:
   output_dir: "./data"

@@ -71,21 +71,13 @@ python scripts/build_fixture_site.py --into <site-repo> [--build]   # 不覆盖�
 
 ## 站点仓库 Actions
 
-`atlas init-site` 会复制以下工作流（无需手写）：
+`atlas init-site` 会复制以下两个工作流（无需手写）。站点 Actions 只负责校验与 Pages 部署，**不抓取数据、不提交数据、不需要任何 secrets**；数据更新始终在本地完成并提交生成物。
 
 ### `validate.yml`
 
 - 触发：`pull_request`、`workflow_dispatch`。
-- 无任何 secrets。检出站点与模板（按 `template.lock.json` 的 `repository`/`ref` 检出到 `.atlas-template`），安装模板 CLI（`uv pip install --system -e .` 于模板目录）与前端依赖。
+- 顶层权限仅 `contents: read`，无任何 secrets。检出站点与模板（按 `template.lock.json` 的 `repository`/`ref` 检出到 `.atlas-template`），安装模板 CLI 与前端依赖。
 - 依次运行 `atlas validate`、前端测试、`atlas build`、`atlas privacy-scan`，用于 PR 兜底。
-
-### `update-data.yml`
-
-- 触发：`workflow_dispatch` 与每日定时（`17 2 * * *`，UTC）。
-- 权限：`contents: write`（仅用于提交更新后的公开数据）。
-- 缓存 `.cache` 与 `.originals`；注入可选的 `secrets.BILIBILI_COOKIE` 环境变量。
-- 流程：`atlas update` → `validate` → 前端测试/构建 → `privacy-scan` → 只 `git add data state public/media` 并检查没有暂存其他路径 → 使用 `github-actions[bot]` 身份提交推送。
-- 失败或降级时不会写入新的损坏数据；如配置了告警可在仓库通知中查看失败运行。
 
 ### `deploy-pages.yml`
 
@@ -95,29 +87,31 @@ python scripts/build_fixture_site.py --into <site-repo> [--build]   # 不覆盖�
 
 ## 首次上线步骤
 
-1. 将模板仓库发布到 GitHub（或内部 Git 服务），创建标签（如 `v1.0.0`），确保 `release.yml` 产出 Release。
+1. 将模板仓库发布到 GitHub（或内部 Git 服务），创建标签（如 `v1.3.0`），确保 `release.yml` 产出 Release。
 2. 在本地初始化站点仓库：
 
    ```bash
    atlas init-site ../my-atlas-site \
      --title "我的 ComfyUI 专栏图鉴" \
-     --uid <你的 B 站 UID> \
+     --local-root "D:/Archive/columns" \
+     --comfyui-root "D:/Apps/ComfyUI" \
      --template-repo <owner>/comfyui-column-atlas-template \
-     --ref v1.0.0
+     --ref v1.3.0
    ```
 
 3. 编辑 `content/zh-CN/about.md` 与 `content/en/about.md`（纠错联系方式、数据说明）。
-4. 配置 GitHub 仓库：
+4. 在本地运行 `atlas update`，确认 `data/`、`state/`、`public/media/` 已生成，再运行 `atlas validate` 与 `atlas privacy-scan`；只提交这些公开生成物与公开配置，不提交 `atlas.local.yaml`、`.cache/`、`.originals/`、`logs/`。
+5. 配置 GitHub 仓库：
    - Settings → Pages → Source 选择 **GitHub Actions**；
-   - Settings → Secrets and variables → Actions 按需新增 `BILIBILI_COOKIE`；
+   - 不需要配置任何 Cookie 或抓取相关 secrets；
    - 若模板仓库是私有的，给站点仓库配置只读部署密钥/Token，使 Actions 能检出模板；
    - 若站点使用项目子路径，确认 `site.config.yaml` 的 `base` 为 `/<repo>/`（Actions 使用仓库配置的 `base`）。
-5. 手动触发一次 `update-data.yml` 生成真实数据（或先本地 `atlas update` 验证），再运行/等待 `deploy-pages.yml` 发布。
-6. 查看站点「关于 → 数据完整性报告」，确认状态为“完整”或了解已知降级项。
+6. 推送到 `main`，等待/运行 `deploy-pages.yml` 发布。
+7. 查看站点「关于 → 数据完整性报告」，确认状态为“完整”或了解已知降级项。
 
 ## 日常更新与模板升级
 
-- 数据更新：定时任务自动抓取；也可手动触发 `update-data.yml` 或在本地 `atlas update --config <site>/atlas.yaml` 后提交 `data/ state/ public/media/`。
+- 数据更新：在本地保存新的归档内容后运行 `atlas update --config <site>/atlas.yaml`，依次执行 `validate`、`build`、`privacy-scan`，提交 `data/ state/ public/media/` 并推送；`deploy-pages.yml` 会自动重新构建并发布。GitHub Actions 不会定时抓取数据。
 - 模板升级：修改站点 `template.lock.json` 的 `ref` 为新的 Release 标签或提交 SHA，提交 PR；`validate.yml` 会用新模板验证数据与构建。无需把模板源码复制进站点。
 
 ## 常见问题

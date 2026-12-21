@@ -31,7 +31,7 @@ from comfyui_column_atlas.sources.local_crawl import LocalCrawlSource
 
 app = typer.Typer(
     name="atlas",
-    help="ComfyUI Column Atlas: collect Bilibili columns with ComfyUI workflows and build a static atlas.",
+    help="ComfyUI Column Atlas: index locally archived ComfyUI columns and build a static atlas.",
     no_args_is_help=True,
     pretty_exceptions_enable=False,
 )
@@ -280,8 +280,11 @@ def cmd_version() -> None:
 def cmd_init_site(
     destination: Path = typer.Argument(..., help="Directory for the new site repository."),
     title: str = typer.Option("My ComfyUI Atlas", "--title", help="Public site title."),
-    uid: list[str] | None = typer.Option(
-        None, "--uid", help="Bilibili UID (repeatable); omitted keeps ${BILIBILI_UID}."
+    local_root: str | None = typer.Option(
+        None, "--local-root", help="Local archive root written to ignored atlas.local.yaml."
+    ),
+    comfyui_root: str | None = typer.Option(
+        None, "--comfyui-root", help="ComfyUI root written to ignored atlas.local.yaml."
     ),
     template_repo: str | None = typer.Option(
         None, "--template-repo", help="owner/repo written to template.lock.json."
@@ -293,7 +296,7 @@ def cmd_init_site(
         None, "--template-dir", help="Template checkout directory."
     ),
 ) -> None:
-    """Create a site repository skeleton from site-skeleton/."""
+    """Create a local-first site repository skeleton from site-skeleton/."""
     tpl = _resolve_template_dir(Path.cwd(), template_dir)
     skeleton = tpl / "site-skeleton"
     if not skeleton.exists():
@@ -304,15 +307,19 @@ def cmd_init_site(
     dest.parent.mkdir(parents=True, exist_ok=True)
     shutil.copytree(skeleton, dest, dirs_exist_ok=True)
 
-    atlas_path = dest / "atlas.yaml"
-    atlas_text = atlas_path.read_text(encoding="utf-8")
-    if uid:
-        for u in uid:
-            if not str(u).strip().isdigit():
-                _fail(f"invalid UID: {u!r}")
-        uid_block = "\n".join(f'      - "{str(u).strip()}"' for u in uid)
-        atlas_text = atlas_text.replace('      - "${BILIBILI_UID}"', uid_block)
-        atlas_path.write_text(atlas_text, encoding="utf-8", newline="\n")
+    local_cfg: dict[str, Any] = {}
+    if local_root:
+        local_cfg["sources"] = {"local": {"root": str(Path(local_root).expanduser().resolve())}}
+    if comfyui_root:
+        local_cfg.setdefault("models", {})["comfyui_root"] = str(
+            Path(comfyui_root).expanduser().resolve()
+        )
+    if local_cfg:
+        (dest / "atlas.local.yaml").write_text(
+            yaml.safe_dump(local_cfg, allow_unicode=True, sort_keys=False),
+            encoding="utf-8",
+            newline="\n",
+        )
 
     site_cfg_path = dest / "site.config.yaml"
     site_text = site_cfg_path.read_text(encoding="utf-8")

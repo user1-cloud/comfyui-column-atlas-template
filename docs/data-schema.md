@@ -27,7 +27,7 @@ atlas export-schemas --out schemas/v1
 
 ## 排序规则
 
-- 专栏按发布时间升序（无发布时间时排在前面），同一时间按数字 ID、再按作者 UID 排序，不使用 UID 分组。
+- 专栏按发布时间降序（最新在前；无发布时间时排在后面），同一时间按数字 ID、再按作者 UID 降序，不使用 UID 分组。
 - 图片按正文出现顺序编号，`ordinal` 从 `0` 开始；`workflow_image_count` 为含有效工作流的图片数。
 - 模型按规范化标记名、`model_key` 排序；使用记录按作者、专栏、图片序号等确定性顺序排列。
 
@@ -65,7 +65,7 @@ atlas export-schemas --out schemas/v1
 
 - 顶层：`schema_version`、`article_id`、`author_uid`、`author_name`、`title`、`url`、`published_at`、`updated_at`、`cover_image_id`、`workflow_image_count`、`image_count`、`images`。
 - 每张图片 `images[]`：
-  - `image_id`：`img_<sha256 前 12 位>`；`ordinal`；`original_url`（B 站托管原图链接）；`width`/`height`（可为 `null`）。
+  - `image_id`：`img_<sha256 前 12 位>`；`ordinal`；`original_url`（本地归档中记录的原始来源图链接，可空）；`width`/`height`（可为 `null`）。
   - `has_workflow`、`parse_status`：`ok`、`no_workflow`、`no_prompt_entries`、`malformed_json`、`corrupt`、`unsupported`。
   - `derivatives`：`{ "thumbnail": {path,width,height}, "preview": {path,width,height} }` 或 `null`。`path` 形如 `media/thumb/<image_id>.webp`、`media/preview/<image_id>.webp`，实际文件在站点 `public/media/...`。
   - `prompt_entries[]`：`role`（`positive`/`negative`/其他）、`text`、`source_node_id`。只有 `has_workflow` 为真时才可能非空；没有工作流时为空数组，不伪造提示词。
@@ -81,7 +81,8 @@ atlas export-schemas --out schemas/v1
 
 - `model_key`：匹配到哈希时为 `lora_sha256_<64位>`，否则 `lora_name_<规范化标记>`。
 - `marker`：提示词/节点中出现的 LoRA 标记名；`local_filename`、`sha256` 可空。
-- `local_status`：`present` | `missing` | `not_checked`。
+- `local_status`：`present` | `missing` | `not_checked`。`not_checked` 表示尚未在提供 ComfyUI/LoRA 目录的机器上扫描过，不代表缺失。
+- 数据文件不保存任何在线 C 站匹配结果；页面上的 C 站搜索链接由前端按 `marker` 推算并附免责声明。
 - `usages[]`：每条包含 `author_uid`、`article_id`、`image_id`、`strength_model`、`strength_clip`；前端反查时关联作者名、专栏标题与图片序号。
 
 ### 搜索索引 `SearchFile`
@@ -112,13 +113,13 @@ atlas export-schemas --out schemas/v1
 
 - `status`：`complete` | `partial` | `degraded` | `failed`。
 - `counts`：与 `manifest.counts` 相同。
-- `issues[]`：`scope`、`code`、`message`、`entity`、`retryable` 等；只包含脱敏后的错误码与说明，不包含 Cookie、请求头、绝对路径或堆栈。
+- `issues[]`：`scope`、`code`、`message`、`entity`、`retryable` 等；只包含脱敏后的错误码与说明，不包含凭证、绝对路径或堆栈。
 
 ## 隐私不变量
 
 - 不保存原始 `prompt`/`workflow` JSON 全量，只保存解析后的提示词文本、LoRA 用量、栈顺序与底模名。
-- 不包含本地绝对路径、Cookie、Token、维护者身份或异常堆栈。
-- 图片只发布重新编码并剥离元数据的 WebP 派生图，保留指向 B 站的 `original_url` 外链。
+- 不包含本地绝对路径、凭证、Token、维护者身份或异常堆栈。
+- 图片只发布重新编码并剥离元数据的 WebP 派生图；`original_url` 仅保留本地归档中记录的原始来源外链，不托管原图文件。
 - `atlas validate` 会校验 Schema、内部引用（如 `usage.model_key`、`cover_image_id`、文章文件列表）、`media/` 引用存在性与路径安全。
 
 ## 版本升级策略
