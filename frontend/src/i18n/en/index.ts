@@ -117,8 +117,8 @@ const messages: Record<keyof typeof zhCN, string> = {
   'models.hashNone': '—',
   'models.civitaiSearch': 'Search on CivitAI',
   'models.civitaiComputedNote': 'Search link derived from the model name; the model is not guaranteed to exist.',
-  'models.civitaiHashSearch': 'Look up on CivitAI by hash',
-  'models.civitaiHashNote': 'Looks up the CivitAI model version by SHA256 hash (opens JSON from the official API); a matching model is not guaranteed.',
+  'models.civitaiHashSearch': 'Search CivitAI by hash',
+  'models.civitaiHashNote': 'Searches CivitAI by SHA256 hash; a matching model is not guaranteed.',
   'models.mobileHint': 'Scroll the table horizontally on small screens to see every field.',
 
   'about.title': 'About this site',

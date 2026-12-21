@@ -40,17 +40,15 @@ export function isSha256Hash(value: string | null | undefined): value is string 
 }
 
 /**
- * Build a best-effort CivitAI lookup URL.
- * Prefer the official model-version hash lookup when a full SHA-256 is known,
- * because local model names are often renamed. Only fall back to a name search
- * when no usable hash exists.
+ * Build a best-effort CivitAI search URL.
+ * Prefer searching with the full SHA-256 hash when known, because local model
+ * names are often renamed. Only fall back to a name search without a hash.
  */
 export function buildCivitaiSearchUrl(marker: string, sha256?: string | null): string {
-  if (isSha256Hash(sha256)) {
-    return `https://civitai.com/api/v1/model-versions/by-hash/${sha256.trim().toLowerCase()}`;
-  }
-  const query = marker.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim() || marker;
-  return `https://civitai.com/search/models?query=${encodeURIComponent(query)}&sortBy=models_v9`;
+  const query = isSha256Hash(sha256)
+    ? sha256.trim().toLowerCase()
+    : marker.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim() || marker;
+  return `https://civitai.red/search/models?sortBy=models_v9&query=${encodeURIComponent(query)}`;
 }
 
 interface ArticleLookupEntry {

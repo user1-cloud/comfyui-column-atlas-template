@@ -94,7 +94,7 @@ atlas export-schemas --out schemas/v2
 
 - `model_key`、`kind`（`lora`）、`marker`、`filename`（可空）、`sha256`（可空）。
 - `usages[]`：`author_uid`、`article_id`、`image_id`、`stack_order`、`strength_model`、`strength_clip`、`source_node_id`。
-- 没有 `local_status` 字段；页面只展示已知的文件名/哈希，并按 SHA256 哈希生成 CivitAI 模型版本查询链接（无有效哈希时才退回按 `marker` 搜索），附免责声明，不做在线匹配。
+- 没有 `local_status` 字段；页面只展示已知的文件名/哈希，并按 SHA256 哈希生成 CivitAI 搜索链接（无有效哈希时才退回按 `marker` 搜索），附免责声明，不做在线匹配。
 - 模型排序：`marker` 小写字典序、`model_key`。
 
 ### 搜索索引 `SearchFile`

@@ -4,13 +4,19 @@ test.describe('ComfyUI Column Atlas fixture smoke tests', () => {
   test('home lists all columns, searches and filters by author', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('ComfyUI 专栏图鉴');
-    await expect(page.getByText('共 3 篇专栏')).toBeVisible();
+    await expect(page.getByText('共 2 篇专栏')).toBeVisible();
     await expect(
       page.getByRole('heading', { name: '示例专栏：城市夜景与胶片质感' }),
     ).toBeVisible();
     await expect(
       page.getByRole('heading', { name: '示例专栏：LoRA 叠层与权重对比' }),
     ).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: '示例专栏：仅含展示图' }),
+    ).toHaveCount(0);
+
+    await page.getByLabel('仅显示含工作流的').uncheck();
+    await expect(page.getByText('共 3 篇专栏')).toBeVisible();
     await expect(page.getByRole('heading', { name: '示例专栏：仅含展示图' })).toBeVisible();
 
     const search = page.getByLabel('搜索专栏');
@@ -21,10 +27,11 @@ test.describe('ComfyUI Column Atlas fixture smoke tests', () => {
     ).toHaveCount(0);
 
     await page.getByRole('button', { name: '清除筛选' }).click();
-    await expect(page.getByText('共 3 篇专栏')).toBeVisible();
-
-    await page.getByLabel('按作者筛选').selectOption('900000000002');
     await expect(page.getByText('共 2 篇专栏')).toBeVisible();
+
+    await page.getByRole('button', { name: '按作者筛选' }).click();
+    await page.getByRole('option', { name: /示例作者乙/ }).click();
+    await expect(page.getByText('共 1 篇专栏')).toBeVisible();
     await expect(
       page.getByRole('heading', { name: '示例专栏：城市夜景与胶片质感' }),
     ).toHaveCount(0);
@@ -102,7 +109,7 @@ test.describe('ComfyUI Column Atlas fixture smoke tests', () => {
     await page.getByRole('link', { name: '切换到 English' }).click();
     await expect(page).toHaveURL(/\/en\/$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('ComfyUI Column Atlas');
-    await expect(page.getByText('3 columns')).toBeVisible();
+    await expect(page.getByText('2 columns')).toBeVisible();
 
     await page.goto('/en/models/');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Model index');

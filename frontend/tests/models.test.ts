@@ -88,17 +88,19 @@ describe('model reverse lookup and filters', () => {
     expect(gamma.sha256).toBe('c'.repeat(64));
   });
 
-  it('builds CivitAI lookup URL from SHA256 hash and falls back to name search', () => {
+  it('searches CivitAI by SHA256 hash and falls back to name search', () => {
     const hash = 'A'.repeat(64);
     expect(isSha256Hash(hash)).toBe(true);
     expect(isSha256Hash('A'.repeat(16))).toBe(false);
     expect(isSha256Hash(null)).toBe(false);
     expect(buildCivitaiSearchUrl('renamed-marker', hash)).toBe(
-      `https://civitai.com/api/v1/model-versions/by-hash/${'a'.repeat(64)}`,
+      `https://civitai.red/search/models?sortBy=models_v9&query=${'a'.repeat(64)}`,
     );
     expect(buildCivitaiSearchUrl('renamed-marker', null)).toBe(
-      'https://civitai.com/search/models?query=renamed%20marker&sortBy=models_v9',
+      'https://civitai.red/search/models?sortBy=models_v9&query=renamed%20marker',
     );
-    expect(buildCivitaiSearchUrl('renamed-marker', 'not-a-sha')).toContain('/search/models?query=');
+    expect(buildCivitaiSearchUrl('renamed-marker', 'not-a-sha')).toContain(
+      '/search/models?sortBy=models_v9&query=renamed%20marker',
+    );
   });
 });
