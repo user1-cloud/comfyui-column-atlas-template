@@ -125,7 +125,7 @@ test.describe('ComfyUI Column Atlas fixture smoke tests', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await page.getByLabel('搜索专栏').fill('neon');
     await expect(page.getByText('共 1 篇专栏')).toBeVisible();
-    await expect(page.getByRole('link', { name: /Bilibili/ }).first()).toBeVisible();
+    await expect(page.getByRole('link', { name: /原文链接/ }).first()).toBeVisible();
 
     await page.goto('/models/');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
