@@ -400,8 +400,10 @@ class AtlasPipeline:
     ) -> UpdateOutcome:
         paths = self.paths
         config = self.config
-        uids = list(config.sources.bilibili.uids)
-        online_bilibili = not options.offline and not options.skip_fetch
+        local_mode = bool(getattr(self.source, "is_local", False))
+        source_uids = [str(u) for u in (getattr(self.source, "uids", None) or []) if str(u).strip()]
+        uids = source_uids or list(config.sources.bilibili.uids)
+        online_bilibili = local_mode or (not options.offline and not options.skip_fetch)
         online_any = not options.offline
 
         originals = OriginalStore(paths.cache_dir, paths.originals_dir)
@@ -605,7 +607,9 @@ class AtlasPipeline:
             state.models = resolution.state_models
             state.aliases = resolution.aliases
             state.adapter_versions = {
-                "bilibili": getattr(self.source, "version", "") if self.source else "",
+                str(getattr(self.source, "source_id", "bilibili") or "bilibili"): (
+                    getattr(self.source, "version", "") if self.source else ""
+                ),
                 "parser": PARSER_VERSION,
                 "media": MEDIA_VERSION,
             }

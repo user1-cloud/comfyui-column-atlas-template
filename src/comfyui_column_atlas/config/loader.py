@@ -81,6 +81,11 @@ def _absolutize_layer(layer: dict[str, Any], base: Path) -> dict[str, Any]:
         for key in PATH_KEYS:
             if isinstance(paths.get(key), str) and paths[key].strip():
                 paths[key] = _abs_path(paths[key], base)
+    sources = out.get("sources")
+    if isinstance(sources, dict):
+        local = sources.get("local")
+        if isinstance(local, dict) and isinstance(local.get("root"), str) and local["root"].strip():
+            local["root"] = _abs_path(local["root"], base)
     models = out.get("models")
     if isinstance(models, dict):
         if isinstance(models.get("comfyui_root"), str) and models["comfyui_root"].strip():
@@ -126,6 +131,8 @@ def _env_overrides(env: Mapping[str, str], cwd: Path) -> dict[str, Any]:
     if env.get("ATLAS_UIDS"):
         uids = [u.strip() for u in env["ATLAS_UIDS"].split(",") if u.strip()]
         layer["sources"] = {"bilibili": {"uids": uids}}
+    if env.get("ATLAS_LOCAL_ROOT"):
+        layer.setdefault("sources", {})["local"] = {"root": _abs_path(env["ATLAS_LOCAL_ROOT"], cwd)}
     site: dict[str, Any] = {}
     if env.get("ATLAS_BASE"):
         site["base"] = env["ATLAS_BASE"]

@@ -25,7 +25,9 @@ from comfyui_column_atlas.pipeline.update import (
 from comfyui_column_atlas.privacy.redact import configure_logging
 from comfyui_column_atlas.privacy.scan import scan_tree
 from comfyui_column_atlas.schema.validate import validate_site
+from comfyui_column_atlas.sources.base import SourceAdapter
 from comfyui_column_atlas.sources.bilibili import BilibiliClient, BilibiliSource
+from comfyui_column_atlas.sources.local_crawl import LocalCrawlSource
 
 app = typer.Typer(
     name="atlas",
@@ -215,19 +217,13 @@ def _run_update(
         )
     cookie = os.environ.get(cfg.sources.bilibili.cookie_env) or None
     try:
-        with BilibiliClient(
-            api_base=cfg.sources.bilibili.api_base,
-            cookie=cookie,
-            timeout_s=cfg.sources.bilibili.timeout_s,
-            max_retries=cfg.sources.bilibili.max_retries,
-            request_interval_ms=cfg.sources.bilibili.request_interval_ms,
-        ) as client:
-            source = BilibiliSource(client, page_size=cfg.sources.bilibili.page_size)
+        if cfg.sources.local.root:
+            local_source: SourceAdapter = LocalCrawlSource(cfg.sources.local.root)
             pipeline = AtlasPipeline(
                 config=cfg,
                 paths=paths,
                 site_dir=loaded.site_dir,
-                source=source,
+                source=local_source,
                 env=os.environ,
             )
             outcome = pipeline.run_update(
@@ -238,8 +234,39 @@ def _run_update(
                     dry_run=dry_run,
                 )
             )
+        else:
+            with BilibiliClient(
+                api_base=cfg.sources.bilibili.api_base,
+                cookie=cookie,
+                timeout_s=cfg.sources.bilibili.timeout_s,
+                max_retries=cfg.sources.bilibili.max_retries,
+                request_interval_ms=cfg.sources.bilibili.request_interval_ms,
+            ) as client:
+                remote_source: SourceAdapter = BilibiliSource(
+                    client, page_size=cfg.sources.bilibili.page_size
+                )
+                pipeline = AtlasPipeline(
+                    config=cfg,
+                    paths=paths,
+                    site_dir=loaded.site_dir,
+                    source=remote_source,
+                    env=os.environ,
+                )
+                outcome = pipeline.run_update(
+                    UpdateOptions(
+                        offline=offline,
+                        skip_fetch=skip_fetch,
+                        force=force_set,
+                        dry_run=dry_run,
+                    )
+                )
     except RuntimeError as exc:
         return 2, {}, None, str(exc)
+    except Exception as exc:
+        # Local source construction errors are user-facing configuration errors.
+        if cfg.sources.local.root:
+            return 2, {}, None, str(exc)
+        raise
     return outcome.exit_code, outcome.report, outcome.preview, outcome.error
 
 

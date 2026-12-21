@@ -43,8 +43,18 @@ class BilibiliConfig(StrictModel):
         return result
 
 
+class LocalSourceConfig(StrictModel):
+    root: str = ""
+
+    @field_validator("root", mode="before")
+    @classmethod
+    def _strip_root(cls, value: Any) -> str:
+        return str(value or "").strip()
+
+
 class SourcesConfig(StrictModel):
     bilibili: BilibiliConfig = Field(default_factory=BilibiliConfig)
+    local: LocalSourceConfig = Field(default_factory=LocalSourceConfig)
 
 
 class PathsConfig(StrictModel):
