@@ -109,9 +109,11 @@ class LocalCrawlSource:
 
         raw_articles: Any = manifest.get("articles")
         raw_images: Any = manifest.get("images")
-        self._articles: list[dict[str, Any]] = [
-            a for a in raw_articles if isinstance(a, dict)
-        ] if isinstance(raw_articles, list) else []
+        self._articles: list[dict[str, Any]] = (
+            [a for a in raw_articles if isinstance(a, dict)]
+            if isinstance(raw_articles, list)
+            else []
+        )
         self._images_by_cvid: dict[str, list[dict[str, Any]]] = defaultdict(list)
         self._file_by_url: dict[str, Path] = {}
         for item in raw_images if isinstance(raw_images, list) else []:
