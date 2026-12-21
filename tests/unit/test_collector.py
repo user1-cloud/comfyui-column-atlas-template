@@ -324,7 +324,11 @@ def test_collect_bilibili_includes_pure_opus_and_dedups_cv_opus(tmp_path: Path):
                                         "para_type": 2,
                                         "pic": {
                                             "pics": [
-                                                {"url": "https://i0.hdslb.com/bfs/x.png", "width": 40, "height": 30}
+                                                {
+                                                    "url": "https://i0.hdslb.com/bfs/x.png",
+                                                    "width": 40,
+                                                    "height": 30,
+                                                }
                                             ]
                                         },
                                     }
@@ -492,7 +496,11 @@ def test_collect_bilibili_collects_all_dynamic_types(tmp_path: Path):
                                 "id_str": "5001",
                                 "type": "DYNAMIC_TYPE_AV",
                                 "modules": {
-                                    "module_author": {"name": "Remote Author", "mid": 900000000001, "pub_ts": 1797000000},
+                                    "module_author": {
+                                        "name": "Remote Author",
+                                        "mid": 900000000001,
+                                        "pub_ts": 1797000000,
+                                    },
                                     "module_dynamic": {
                                         "major": {
                                             "type": "MAJOR_TYPE_ARCHIVE",
@@ -510,7 +518,11 @@ def test_collect_bilibili_collects_all_dynamic_types(tmp_path: Path):
                                 "id_str": "5002",
                                 "type": "DYNAMIC_TYPE_FORWARD",
                                 "modules": {
-                                    "module_author": {"name": "Remote Author", "mid": 900000000001, "pub_ts": 1796900000},
+                                    "module_author": {
+                                        "name": "Remote Author",
+                                        "mid": 900000000001,
+                                        "pub_ts": 1796900000,
+                                    },
                                     "module_dynamic": {"desc": {"text": "转发动态"}},
                                 },
                                 "orig": {
@@ -539,7 +551,11 @@ def test_collect_bilibili_collects_all_dynamic_types(tmp_path: Path):
                                 "id_str": "5004",
                                 "type": "DYNAMIC_TYPE_WORD",
                                 "modules": {
-                                    "module_author": {"name": "Remote Author", "mid": 900000000001, "pub_ts": 1796800000},
+                                    "module_author": {
+                                        "name": "Remote Author",
+                                        "mid": 900000000001,
+                                        "pub_ts": 1796800000,
+                                    },
                                     "module_dynamic": {"desc": {"text": "Just text"}},
                                 },
                             },
@@ -547,9 +563,16 @@ def test_collect_bilibili_collects_all_dynamic_types(tmp_path: Path):
                                 "id_str": "5005",
                                 "type": "DYNAMIC_TYPE_DRAW",
                                 "modules": {
-                                    "module_author": {"name": "Remote Author", "mid": 900000000001, "pub_ts": 1796700000},
+                                    "module_author": {
+                                        "name": "Remote Author",
+                                        "mid": 900000000001,
+                                        "pub_ts": 1796700000,
+                                    },
                                     "module_dynamic": {
-                                        "major": {"type": "MAJOR_TYPE_OPUS", "opus": {"title": "Pure Opus"}}
+                                        "major": {
+                                            "type": "MAJOR_TYPE_OPUS",
+                                            "opus": {"title": "Pure Opus"},
+                                        }
                                     },
                                 },
                             },
@@ -570,10 +593,17 @@ def test_collect_bilibili_collects_all_dynamic_types(tmp_path: Path):
                             "id_str": "5005",
                             "basic": {"title": "Pure Opus - 哔哩哔哩"},
                             "modules": [
-                                {"module_type": "MODULE_TYPE_TITLE", "module_title": {"text": "Pure Opus"}},
+                                {
+                                    "module_type": "MODULE_TYPE_TITLE",
+                                    "module_title": {"text": "Pure Opus"},
+                                },
                                 {
                                     "module_type": "MODULE_TYPE_AUTHOR",
-                                    "module_author": {"name": "Remote Author", "mid": 900000000001, "pub_ts": 1796700000},
+                                    "module_author": {
+                                        "name": "Remote Author",
+                                        "mid": 900000000001,
+                                        "pub_ts": 1796700000,
+                                    },
                                 },
                                 {
                                     "module_type": "MODULE_TYPE_CONTENT",

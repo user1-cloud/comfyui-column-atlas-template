@@ -35,7 +35,14 @@ def test_normalize_commits_and_releases():
         }
     ]
     releases = changelog._normalize_releases(
-        [{"tag_name": "v1.0.0", "name": "One", "published_at": "2026-01-01T00:00:00Z", "html_url": "u"}]
+        [
+            {
+                "tag_name": "v1.0.0",
+                "name": "One",
+                "published_at": "2026-01-01T00:00:00Z",
+                "html_url": "u",
+            }
+        ]
     )
     assert releases[0]["tag"] == "v1.0.0"
 
@@ -45,9 +52,7 @@ def test_fetch_changelog_falls_back_to_cache_when_offline(tmp_path: Path, monkey
     cached = {
         "repo": "a/b",
         "repoUrl": "https://github.com/a/b",
-        "commits": [
-            {"sha": "x", "message": "cached", "author": "a", "date": "d", "url": "u"}
-        ],
+        "commits": [{"sha": "x", "message": "cached", "author": "a", "date": "d", "url": "u"}],
         "releases": [],
         "unavailable": False,
     }

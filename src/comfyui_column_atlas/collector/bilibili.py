@@ -396,17 +396,12 @@ def parse_dynamic_item(
     dyn_type = str(item.get("type") or "")
     modules = item.get("modules") if isinstance(item.get("modules"), dict) else {}
     author = modules.get("module_author") if isinstance(modules.get("module_author"), dict) else {}
-    dyn = (
-        modules.get("module_dynamic")
-        if isinstance(modules.get("module_dynamic"), dict)
-        else {}
-    )
+    dyn = modules.get("module_dynamic") if isinstance(modules.get("module_dynamic"), dict) else {}
     major = dyn.get("major") if isinstance(dyn.get("major"), dict) else {}
     major_type = str(major.get("type") or "")
 
     if opus_payload is not None and (
-        dyn_type in ("DYNAMIC_TYPE_DRAW", "DYNAMIC_TYPE_ARTICLE")
-        or major_type == "MAJOR_TYPE_OPUS"
+        dyn_type in ("DYNAMIC_TYPE_DRAW", "DYNAMIC_TYPE_ARTICLE") or major_type == "MAJOR_TYPE_OPUS"
     ):
         return parse_opus_detail(dyn_id, opus_payload, item)
 
@@ -452,37 +447,27 @@ def parse_dynamic_item(
         draw = major.get("draw") if isinstance(major.get("draw"), dict) else {}
         for pic in draw.get("items") or []:
             if isinstance(pic, dict):
-                add_image(
-                    pic.get("src") or pic.get("url"), pic.get("width"), pic.get("height")
-                )
+                add_image(pic.get("src") or pic.get("url"), pic.get("width"), pic.get("height"))
     elif major_type == "MAJOR_TYPE_COMMON":
         common = major.get("common") if isinstance(major.get("common"), dict) else {}
         title = str(common.get("title") or "").strip()
         add_image(common.get("cover"))
     elif dyn_type == "DYNAMIC_TYPE_FORWARD":
         orig = item.get("orig") if isinstance(item.get("orig"), dict) else {}
-        orig_modules = (
-            orig.get("modules") if isinstance(orig.get("modules"), dict) else {}
-        )
+        orig_modules = orig.get("modules") if isinstance(orig.get("modules"), dict) else {}
         orig_dyn = (
             orig_modules.get("module_dynamic")
             if isinstance(orig_modules.get("module_dynamic"), dict)
             else {}
         )
-        orig_major = (
-            orig_dyn.get("major") if isinstance(orig_dyn.get("major"), dict) else {}
-        )
+        orig_major = orig_dyn.get("major") if isinstance(orig_dyn.get("major"), dict) else {}
         orig_major_type = str(orig_major.get("type") or "")
-        orig_desc_block = (
-            orig_dyn.get("desc") if isinstance(orig_dyn.get("desc"), dict) else {}
-        )
+        orig_desc_block = orig_dyn.get("desc") if isinstance(orig_dyn.get("desc"), dict) else {}
         orig_desc = str(orig_desc_block.get("text") or "").strip()
         orig_title = ""
         if orig_major_type == "MAJOR_TYPE_ARCHIVE":
             archive = (
-                orig_major.get("archive")
-                if isinstance(orig_major.get("archive"), dict)
-                else {}
+                orig_major.get("archive") if isinstance(orig_major.get("archive"), dict) else {}
             )
             orig_title = str(archive.get("title") or "").strip()
             add_image(archive.get("cover"))
@@ -496,9 +481,7 @@ def parse_dynamic_item(
             draw = orig_major.get("draw") if isinstance(orig_major.get("draw"), dict) else {}
             for pic in draw.get("items") or []:
                 if isinstance(pic, dict):
-                    add_image(
-                        pic.get("src") or pic.get("url"), pic.get("width"), pic.get("height")
-                    )
+                    add_image(pic.get("src") or pic.get("url"), pic.get("width"), pic.get("height"))
         elif orig_major_type == "MAJOR_TYPE_COMMON":
             common = orig_major.get("common") if isinstance(orig_major.get("common"), dict) else {}
             orig_title = str(common.get("title") or "").strip()
@@ -669,11 +652,7 @@ class BilibiliCollector:
         cache_path = self._dynamic_list_path(uid)
         cached_raw = read_json(cache_path)
         seen: dict[str, dict[str, Any]] = (
-            {
-                str(i.get("id_str")): i
-                for i in cached_raw
-                if isinstance(i, dict) and i.get("id_str")
-            }
+            {str(i.get("id_str")): i for i in cached_raw if isinstance(i, dict) and i.get("id_str")}
             if isinstance(cached_raw, list)
             else {}
         )
@@ -712,11 +691,7 @@ class BilibiliCollector:
                         continue
                     data = payload.get("data") if isinstance(payload.get("data"), dict) else {}
                     raw_items = data.get("items") or []
-                    items = [
-                        it
-                        for it in raw_items
-                        if isinstance(it, dict) and it.get("id_str")
-                    ]
+                    items = [it for it in raw_items if isinstance(it, dict) and it.get("id_str")]
                     if items:
                         break
                     self.api._sleep(2)
@@ -758,7 +733,12 @@ class BilibiliCollector:
                     try:
                         payload = self.api.wbi_get_json(
                             "/x/space/wbi/arc/search",
-                            {"mid": str(uid), "ps": self.config.page_size, "pn": page, "order": "pubdate"},
+                            {
+                                "mid": str(uid),
+                                "ps": self.config.page_size,
+                                "pn": page,
+                                "order": "pubdate",
+                            },
                             referer=f"https://space.bilibili.com/{uid}/video",
                         )
                         _raise_api_error(payload)
@@ -778,10 +758,18 @@ class BilibiliCollector:
                 page_info = data.get("page") if isinstance(data.get("page"), dict) else {}
                 if isinstance(page_info.get("count"), int):
                     total = page_info["count"]
-                vlist = ((data.get("list") or {}).get("vlist") or []) if isinstance(data.get("list"), dict) else []
+                vlist = (
+                    ((data.get("list") or {}).get("vlist") or [])
+                    if isinstance(data.get("list"), dict)
+                    else []
+                )
                 added = 0
                 for item in vlist:
-                    if isinstance(item, dict) and item.get("bvid") and str(item["bvid"]) not in seen:
+                    if (
+                        isinstance(item, dict)
+                        and item.get("bvid")
+                        and str(item["bvid"]) not in seen
+                    ):
                         seen.add(str(item["bvid"]))
                         got.append(item)
                         added += 1
@@ -1058,9 +1046,7 @@ class BilibiliCollector:
                         dyn_id, refresh=refresh and prior is not None
                     )
                 except CollectorError as exc:
-                    self.report.errors.append(
-                        f"opus {dyn_id}: {exc.code} (using dynamic summary)"
-                    )
+                    self.report.errors.append(f"opus {dyn_id}: {exc.code} (using dynamic summary)")
             meta = parse_dynamic_item(feed_item, opus_payload=opus_payload)
             collected = self._download_images(f"dynamic {dyn_id}", meta["images"])
             ref = f"{uid}/{dyn_id}"
@@ -1146,9 +1132,7 @@ class BilibiliCollector:
             return
         columns = self.store.load_all_columns()
         known_opus = {c.opus_id for c in columns if c.opus_id}
-        pure_existing = {
-            c.article_id for c in columns if c.opus_id and c.opus_id == c.article_id
-        }
+        pure_existing = {c.article_id for c in columns if c.opus_id and c.opus_id == c.article_id}
         for feed_item in feed_items:
             opus_id = str(feed_item.get("opus_id") or "")
             if not opus_id:
