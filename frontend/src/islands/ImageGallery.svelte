@@ -65,7 +65,6 @@
               <span aria-hidden="true">↗</span>
               <span>{t(locale, 'detail.originalLink')}</span>
             </a>
-            <span class="text-atlas-subtle">{t(locale, 'a11y.bilibiliSource')}</span>
           </div>
           <p class="text-xs text-atlas-faint">{t(locale, 'detail.originalNote')}</p>
         </div>

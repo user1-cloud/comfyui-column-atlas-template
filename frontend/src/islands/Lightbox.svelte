@@ -143,7 +143,6 @@
           {t(locale, 'lightbox.original')}
           <span aria-hidden="true">↗</span>
         </a>
-        <span class="text-atlas-subtle">{t(locale, 'a11y.bilibiliSource')}</span>
       </div>
     </div>
   </div>
