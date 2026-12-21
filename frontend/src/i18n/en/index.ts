@@ -3,6 +3,7 @@ import type zhCN from '../zh-CN';
 const messages: Record<keyof typeof zhCN, string> = {
   'nav.home': 'Home',
   'nav.models': 'Models',
+  'nav.changelog': 'Changelog',
   'nav.about': 'About',
   'nav.primaryLabel': 'Primary navigation',
   'nav.skipToContent': 'Skip to content',
@@ -25,13 +26,16 @@ const messages: Record<keyof typeof zhCN, string> = {
   'home.searchPlaceholder': 'Search titles, authors, prompts or model names…',
   'home.authorLabel': 'Filter by author',
   'home.allAuthors': 'All authors',
+  'home.onlyWorkflow': 'With workflow only',
   'home.clear': 'Clear filters',
   'home.loading': 'Loading search index…',
   'home.loadFailed': 'Search index failed to load; falling back to title filtering.',
   'home.results': '{count} columns',
   'home.noResults': 'No matching columns',
-  'home.noResultsHint': 'Try a different keyword or author.',
+  'home.noResultsHint': 'Try a different keyword, another author, or turn off “With workflow only”.',
   'home.cardImages': '{count} images',
+  'home.cardWorkflowImages': '{count} with workflow',
+  'home.cardTotalImages': '{count} total',
   'home.readArticle': 'View details',
   'home.published': 'Published {date}',
   'home.updated': 'Updated {date}',
@@ -119,6 +123,14 @@ const messages: Record<keyof typeof zhCN, string> = {
   'about.templateVersion': 'Template version: {version}',
   'about.generatedAt': 'Built at: {date}',
 
+  'changelog.title': 'Changelog',
+  'changelog.subtitle': 'Recent site updates and commits read from the GitHub repository.',
+  'changelog.viewOnGitHub': 'View commit history on GitHub',
+  'changelog.unavailable': 'Could not load updates from GitHub right now; view them directly on GitHub.',
+  'changelog.empty': 'No updates yet.',
+  'changelog.releases': 'Releases',
+  'changelog.commitLabel': 'View commit {sha}',
+
   'a11y.external': 'external link',
   'a11y.bilibiliSource': 'Original link',
 
@@ -133,10 +145,12 @@ const messages: Record<keyof typeof zhCN, string> = {
 
   'meta.homeTitle': '{site}',
   'meta.modelsTitle': 'Model index · {site}',
+  'meta.changelogTitle': 'Changelog · {site}',
   'meta.aboutTitle': 'About · {site}',
   'meta.articleTitle': '{title} · {site}',
   'meta.descriptionHome': '{title}: {description}',
   'meta.descriptionModels': 'LoRA model index and reverse usage lookup for {site}.',
+  'meta.descriptionChangelog': 'GitHub changelog and commit history for {site}.',
   'meta.descriptionAbout': 'Data sources, update workflow, attribution and corrections for {site}.',
   'meta.descriptionArticle': 'Prompts, LoRA weights and base models for “{title}”.',
 };

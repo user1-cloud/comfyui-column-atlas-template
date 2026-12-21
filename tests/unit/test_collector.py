@@ -169,6 +169,10 @@ def test_collect_bilibili_downloads_and_registers_columns(tmp_path: Path):
                     },
                 },
             )
+        if request.url.path == "/x/polymer/web-dynamic/v1/feed/space":
+            return httpx.Response(
+                200, json={"code": 0, "data": {"items": [], "has_more": False, "offset": ""}}
+            )
         if request.url.path == "/x/polymer/web-dynamic/v1/opus/feed/space":
             return httpx.Response(
                 200, json={"code": 0, "data": {"items": [], "has_more": False, "offset": ""}}
@@ -322,6 +326,10 @@ def test_collect_bilibili_includes_pure_opus_and_dedups_cv_opus(tmp_path: Path):
                     },
                 },
             )
+        if path == "/x/polymer/web-dynamic/v1/feed/space":
+            return httpx.Response(
+                200, json={"code": 0, "data": {"items": [], "has_more": False, "offset": ""}}
+            )
         if path == "/x/polymer/web-dynamic/v1/opus/feed/space":
             assert request.url.params.get("host_mid") == "900000000001"
             return httpx.Response(
@@ -430,6 +438,194 @@ def test_collect_bilibili_includes_pure_opus_and_dedups_cv_opus(tmp_path: Path):
     ]
     # The cv-backed opus was deduplicated, not added as a second column.
     assert store.load_column("900000000001", "2000000000000000001") is None
+
+
+def test_collect_bilibili_collects_all_dynamic_types(tmp_path: Path):
+    site = tmp_path / "site"
+    cfg = write_site_config(site, uids=["900000000001"])
+    paths = resolve_paths(cfg)
+    store = ColumnStore(paths.output_dir)
+    originals = OriginalStore(paths.cache_dir, paths.originals_dir)
+    img_bytes = make_png(tmp_path / "img.png", width=20, height=20)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if path == "/":
+            return httpx.Response(200, text="ok")
+        if path == "/x/frontend/finger/spi":
+            return httpx.Response(200, json={"code": 0, "data": {}})
+        if path == "/x/web-interface/nav":
+            return httpx.Response(
+                200,
+                json={
+                    "code": 0,
+                    "data": {
+                        "wbi_img": {
+                            "img_url": "https://i0.hdslb.com/bfs/wbi/7cd084941338484aae1ad9425b84077c.png",
+                            "sub_url": "https://i0.hdslb.com/bfs/wbi/4932caff0ff746eab6f01bf08b70ac45.png",
+                        }
+                    },
+                },
+            )
+        if path == "/x/space/wbi/article":
+            return httpx.Response(200, json={"code": 0, "data": {"count": 0, "articles": []}})
+        if path == "/x/polymer/web-dynamic/v1/feed/space":
+            return httpx.Response(
+                200,
+                json={
+                    "code": 0,
+                    "data": {
+                        "items": [
+                            {
+                                "id_str": "5001",
+                                "type": "DYNAMIC_TYPE_AV",
+                                "modules": {
+                                    "module_author": {"name": "Remote Author", "mid": 900000000001, "pub_ts": 1797000000},
+                                    "module_dynamic": {
+                                        "major": {
+                                            "type": "MAJOR_TYPE_ARCHIVE",
+                                            "archive": {
+                                                "title": "Video One",
+                                                "bvid": "BV1synthetic",
+                                                "cover": "http://i0.hdslb.com/bfs/cover.jpg",
+                                                "jump_url": "//www.bilibili.com/video/BV1synthetic",
+                                            },
+                                        }
+                                    },
+                                },
+                            },
+                            {
+                                "id_str": "5002",
+                                "type": "DYNAMIC_TYPE_FORWARD",
+                                "modules": {
+                                    "module_author": {"name": "Remote Author", "mid": 900000000001, "pub_ts": 1796900000},
+                                    "module_dynamic": {"desc": {"text": "转发动态"}},
+                                },
+                                "orig": {
+                                    "id_str": "5003",
+                                    "type": "DYNAMIC_TYPE_DRAW",
+                                    "modules": {
+                                        "module_dynamic": {
+                                            "major": {
+                                                "type": "MAJOR_TYPE_OPUS",
+                                                "opus": {
+                                                    "title": "Forwarded Opus",
+                                                    "pics": [
+                                                        {
+                                                            "url": "http://i0.hdslb.com/bfs/fwd.png",
+                                                            "width": 100,
+                                                            "height": 50,
+                                                        }
+                                                    ],
+                                                },
+                                            }
+                                        }
+                                    },
+                                },
+                            },
+                            {
+                                "id_str": "5004",
+                                "type": "DYNAMIC_TYPE_WORD",
+                                "modules": {
+                                    "module_author": {"name": "Remote Author", "mid": 900000000001, "pub_ts": 1796800000},
+                                    "module_dynamic": {"desc": {"text": "Just text"}},
+                                },
+                            },
+                            {
+                                "id_str": "5005",
+                                "type": "DYNAMIC_TYPE_DRAW",
+                                "modules": {
+                                    "module_author": {"name": "Remote Author", "mid": 900000000001, "pub_ts": 1796700000},
+                                    "module_dynamic": {
+                                        "major": {"type": "MAJOR_TYPE_OPUS", "opus": {"title": "Pure Opus"}}
+                                    },
+                                },
+                            },
+                        ],
+                        "has_more": False,
+                        "offset": "",
+                    },
+                },
+            )
+        if path == "/x/polymer/web-dynamic/v1/opus/detail":
+            assert request.url.params.get("id") == "5005"
+            return httpx.Response(
+                200,
+                json={
+                    "code": 0,
+                    "data": {
+                        "item": {
+                            "id_str": "5005",
+                            "basic": {"title": "Pure Opus - 哔哩哔哩"},
+                            "modules": [
+                                {"module_type": "MODULE_TYPE_TITLE", "module_title": {"text": "Pure Opus"}},
+                                {
+                                    "module_type": "MODULE_TYPE_AUTHOR",
+                                    "module_author": {"name": "Remote Author", "mid": 900000000001, "pub_ts": 1796700000},
+                                },
+                                {
+                                    "module_type": "MODULE_TYPE_CONTENT",
+                                    "module_content": {
+                                        "paragraphs": [
+                                            {
+                                                "para_type": 2,
+                                                "pic": {
+                                                    "pics": [
+                                                        {
+                                                            "url": "http://i0.hdslb.com/bfs/p.png",
+                                                            "width": 64,
+                                                            "height": 64,
+                                                        }
+                                                    ]
+                                                },
+                                            }
+                                        ]
+                                    },
+                                },
+                            ],
+                        }
+                    },
+                },
+            )
+        if path == "/x/polymer/web-dynamic/v1/opus/feed/space":
+            return httpx.Response(
+                200, json={"code": 0, "data": {"items": [], "has_more": False, "offset": ""}}
+            )
+        if request.url.host == "i0.hdslb.com":
+            return httpx.Response(200, content=img_bytes)
+        return httpx.Response(404)
+
+    api = BilibiliApi(
+        config=cfg.sources.bilibili, transport=httpx.MockTransport(handler), sleep=lambda _s: None
+    )
+    report = collect_bilibili(
+        config=cfg.sources.bilibili, paths=paths, store=store, originals=originals, api=api
+    )
+    assert report.errors == []
+    assert report.added == [
+        "900000000001/5001",
+        "900000000001/5002",
+        "900000000001/5004",
+        "900000000001/5005",
+    ]
+    video = store.load_column("900000000001", "5001")
+    assert video is not None
+    assert video.title == "Video One"
+    assert video.url == "https://www.bilibili.com/video/BV1synthetic"
+    assert video.images[0].original_url == "https://i0.hdslb.com/bfs/cover.jpg"
+    fwd = store.load_column("900000000001", "5002")
+    assert fwd is not None
+    assert fwd.title == "Forwarded Opus"
+    assert fwd.url == "https://t.bilibili.com/5002"
+    assert fwd.images[0].original_url == "https://i0.hdslb.com/bfs/fwd.png"
+    text = store.load_column("900000000001", "5004")
+    assert text is not None
+    assert text.title == "Just text"
+    assert text.image_count == 0
+    opus = store.load_column("900000000001", "5005")
+    assert opus is not None
+    assert opus.opus_id == "5005"
+    assert opus.url == "https://www.bilibili.com/opus/5005"
 
 
 def test_sign_wbi_is_deterministic():

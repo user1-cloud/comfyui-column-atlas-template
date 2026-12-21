@@ -12,7 +12,7 @@ atlas export-schemas --out schemas/v2
 | --- | --- | --- |
 | `data/articles/<uid>/<article_id>.json` | **数据库（真源，可手改）** | 单个专栏完整记录：标题、作者、时间、原文链接、全部正文图片及其提示词/LoRA/基础模型/预览图信息 |
 | `data/authors.json` | **数据库（真源，可手改）** | 作者表：`uid`、`name`、`profile_url`、`avatar_url` |
-| `data/articles.index.json` | 派生（`atlas publish`） | 专栏摘要数组：首页卡片与构建期路由 |
+| `data/articles.index.json` | 派生（`atlas publish`） | 专栏摘要数组：首页卡片与构建期路由；附带派生的 `has_workflow`（至少一张图有提示词/LoRA/基础模型）与 `workflow_image_count`（带工作流的图片数），供首页筛选与卡片文案使用；数据库记录本身不存这两个字段 |
 | `data/models.index.json` | 派生（`atlas publish`） | 模型总表：从各专栏 `lora_usages` 聚合出的模型记录与 `usages` 反查 |
 | `data/search/<locale>.json` | 派生（`atlas publish`） | 浏览器端搜索索引文档 |
 | `data/manifest.json` | 派生（`atlas publish`） | 站点元信息、计数、文件清单 |
@@ -20,6 +20,8 @@ atlas export-schemas --out schemas/v2
 | `build-info.json`（站点根） | 派生 | 模板版本与发布时间（不进入 `data/` 核心数据） |
 
 `atlas publish` 不会生成 `report.json`，数据库中也不存在任何解析状态、错误、警告或“未检测/未检查”字段。
+
+更新日志页 `changelog/` 在 `atlas build` 时读取站点仓库的 GitHub 提交与 Release 记录（仓库从 `git remote origin` 或 `ATLAS_GITHUB_REPO` 识别，可选 `GITHUB_TOKEN` 提高 API 限额），结果只作为构建期输入缓存在 `.cache/github-changelog.json`，不写入 `data/`。
 
 ## 核心对象
 

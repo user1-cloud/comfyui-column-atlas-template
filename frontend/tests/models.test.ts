@@ -26,6 +26,16 @@ describe('article data transformation', () => {
     expect(filterArticles(cards, { authorUid: '900000000001', query: 'beta' })).toEqual([]);
     expect(filterArticles(cards, { authorUid: '', query: '  ' })).toHaveLength(2);
   });
+
+  it('filters to columns with at least one workflow image when requested', () => {
+    const mixed = cards.map((card, index) =>
+      index === 0 ? { ...card, has_workflow: false, workflow_image_count: 0 } : card,
+    );
+    expect(
+      filterArticles(mixed, { authorUid: '', query: '', onlyWorkflow: true }).map((c) => c.article_id),
+    ).toEqual(['1000002']);
+    expect(filterArticles(mixed, { authorUid: '', query: '', onlyWorkflow: false })).toHaveLength(2);
+  });
 });
 
 describe('model reverse lookup and filters', () => {

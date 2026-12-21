@@ -55,6 +55,8 @@ export interface ArticleSummary {
   image_count: number;
   thumbnail: DerivativeInfo | null;
   preview: DerivativeInfo | null;
+  has_workflow: boolean;
+  workflow_image_count: number;
 }
 
 export interface ArticleDetail {

@@ -22,6 +22,8 @@ export const summariesFixture: ArticleSummary[] = [
     image_count: 2,
     thumbnail: { path: 'media/thumb/img_aaa.webp', width: 32, height: 21 },
     preview: { path: 'media/preview/img_aaa.webp', width: 64, height: 43 },
+    has_workflow: true,
+    workflow_image_count: 1,
   },
   {
     article_id: '1000002',
@@ -34,6 +36,8 @@ export const summariesFixture: ArticleSummary[] = [
     image_count: 1,
     thumbnail: { path: 'media/thumb/img_bbb.webp', width: 32, height: 32 },
     preview: null,
+    has_workflow: true,
+    workflow_image_count: 1,
   },
 ];
 

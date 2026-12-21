@@ -105,6 +105,10 @@ class ArticleSummary(SchemaModel):
     image_count: int = 0
     thumbnail: DerivativeInfo | None = None
     preview: DerivativeInfo | None = None
+    # Derived convenience flags for the home-page "with workflow" filter/display:
+    # counts images that have prompt/LoRA/base-model data.
+    has_workflow: bool = False
+    workflow_image_count: int = 0
 
 
 class ArticlesIndexFile(SchemaModel):

@@ -1,0 +1,15 @@
+---
+import ChangelogView from '@/components/views/ChangelogView.astro';
+import { getSiteDir, loadManifest } from '@/lib/data';
+
+export function getStaticPaths() {
+  const manifest = loadManifest(getSiteDir());
+  return manifest.site.locales
+    .filter((locale) => locale !== manifest.site.default_locale)
+    .map((locale) => ({ params: { locale } }));
+}
+
+const locale = String(Astro.params.locale);
+---
+
+<ChangelogView locale={locale} />

@@ -8,6 +8,7 @@ import type {
 export interface ArticleFilters {
   authorUid: string;
   query: string;
+  onlyWorkflow?: boolean;
 }
 
 export function filterArticles(
@@ -17,6 +18,7 @@ export function filterArticles(
   const q = filters.query.trim().toLowerCase();
   return cards.filter((card) => {
     if (filters.authorUid && card.author_uid !== filters.authorUid) return false;
+    if (filters.onlyWorkflow && !card.has_workflow) return false;
     if (!q) return true;
     const haystack = [card.title, card.author_name, card.author_uid, card.article_id]
       .join(' ')

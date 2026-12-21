@@ -1,0 +1,94 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { createTranslator, formatDateTime } from '@/i18n';
+import { loadChangelog } from '@/lib/changelog';
+import { getSiteDir, loadManifest } from '@/lib/data';
+
+interface Props {
+  locale?: string;
+}
+
+const props = Astro.props;
+const siteDir = getSiteDir();
+const manifest = loadManifest(siteDir);
+const locale = props.locale ?? manifest.site.default_locale;
+const t = createTranslator(locale);
+
+const changelog = await loadChangelog(siteDir);
+const pageTitle = t('meta.changelogTitle', { site: manifest.site.title });
+const description = t('meta.descriptionChangelog', { site: manifest.site.title });
+---
+
+<BaseLayout
+  locale={locale}
+  title={pageTitle}
+  description={description}
+  pathWithoutLocale="changelog/"
+  current="changelog"
+>
+  <div class="space-y-6">
+    <section class="space-y-2">
+      <h1 class="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
+        {t('changelog.title')}
+      </h1>
+      <p class="max-w-3xl text-sm leading-6 text-slate-600">{t('changelog.subtitle')}</p>
+      {changelog.repoUrl && (
+        <p class="text-xs">
+          <a href={changelog.repoUrl} target="_blank" rel="noopener noreferrer">
+            {t('changelog.viewOnGitHub')} <span aria-hidden="true">↗</span>
+          </a>
+        </p>
+      )}
+    </section>
+
+    {changelog.releases.length > 0 && (
+      <section class="space-y-3">
+        <h2 class="text-lg font-semibold text-slate-900">{t('changelog.releases')}</h2>
+        <ul class="atlas-card divide-y divide-atlas-border">
+          {changelog.releases.map((release) => (
+            <li class="flex flex-wrap items-baseline justify-between gap-2 px-4 py-3 text-sm">
+              <a href={release.url} target="_blank" rel="noopener noreferrer" class="font-medium">
+                {release.name || release.tag}
+              </a>
+              {release.date && (
+                <span class="text-xs text-slate-500">{formatDateTime(locale, release.date)}</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    {changelog.unavailable && (
+      <div class="atlas-card p-6 text-sm text-slate-600">{t('changelog.unavailable')}</div>
+    )}
+
+    {changelog.commits.length > 0 && (
+      <ol class="atlas-card divide-y divide-atlas-border">
+        {changelog.commits.map((commit) => (
+          <li class="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-3 text-sm">
+            <time class="shrink-0 text-xs text-slate-500" datetime={commit.date}>
+              {formatDateTime(locale, commit.date)}
+            </time>
+            <a
+              href={commit.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="min-w-0 font-medium text-slate-900"
+              aria-label={t('changelog.commitLabel', { sha: commit.sha.slice(0, 7) })}
+            >
+              {commit.message}
+            </a>
+            <span class="text-xs text-slate-500">
+              {commit.author} · {commit.sha.slice(0, 7)}
+            </span>
+          </li>
+        ))}
+      </ol>
+    )}
+
+    {!changelog.unavailable && changelog.commits.length === 0 && changelog.releases.length === 0 && (
+      <div class="atlas-card p-6 text-sm text-slate-600">{t('changelog.empty')}</div>
+    )}
+  </div>
+</BaseLayout>

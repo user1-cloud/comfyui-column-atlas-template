@@ -4,7 +4,7 @@
 
 ```text
 第三层 采集层   atlas collect / atlas sync（本地手动运行）
-        抓取自己 B 站账号的图文（cv 专栏 + 纯 opus 图文动态）→ 下载原图到 .originals/ → 更新 data/articles/ 里的标题、时间与图片清单
+        抓取自己 B 站账号的所有动态（投稿视频、cv 专栏、opus 图文、转发、纯文字等）→ 下载原图/封面到 .originals/ → 更新 data/articles/ 里的标题、时间与图片清单
             │  只给原图与专栏骨架，不解析
             ▼
 第二层 解析层   atlas parse column|all|image
@@ -13,6 +13,7 @@
             ▼
 第一层 网页层   atlas publish / atlas build
         只读取 data/ 数据库 → 派生 articles.index.json、models.index.json、search/、manifest.json 与 WebP 预览图 → 构建 Astro 静态站
+        首页有默认开启的“仅显示含工作流的”筛选，卡片显示“x 张带工作流 / 共 x 张”；另有基于 GitHub 提交记录的更新日志页
         网页不做任何解析，也不显示解析状态、错误或“未检测/未检查”等字样
 ```
 
@@ -22,7 +23,7 @@
 
 | 层 | 命令 | 说明 |
 | --- | --- | --- |
-| 采集 | `atlas collect` | 抓取配置 UID 的 B 站图文（cv 专栏 + 纯 opus 图文动态，自动去重），下载原图到 `.originals/`，更新专栏记录中的标题/时间/图片清单（不解析） |
+| 采集 | `atlas collect` | 抓取配置 UID 的 B 站所有动态（视频、cv 专栏、opus 图文、转发、纯文字等，按动态/opus id 自动去重），下载原图或封面到 `.originals/`，更新专栏记录中的标题/时间/图片清单（不解析） |
 | 采集 | `atlas collect --archive-root DIR` | 导入以前下载好的本地归档（`清单.json` + 专栏文件夹），同样只登记元数据和原图 |
 | 解析 | `atlas parse column UID/ARTICLE_ID [--image FILE ...]` | 解析该专栏的原图（或显式传入按顺序对应的图片文件），把结果写回该专栏 JSON |
 | 解析 | `atlas parse all [--force]` | 解析数据库中全部专栏 |
@@ -52,7 +53,7 @@ uv run atlas init-site ../my-atlas-site \
   --title "我的 ComfyUI 专栏图鉴" \
   --comfyui-root "D:/Apps/ComfyUI" \
   --template-repo <owner>/comfyui-column-atlas-template \
-  --ref v2.0.0
+  --ref v2.1.0
 ```
 
 - `--comfyui-root` 写入被 `.gitignore` 忽略的 `atlas.local.yaml` 的 `models.comfyui_root`（仅解析层使用）。

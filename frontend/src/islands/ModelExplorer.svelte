@@ -60,7 +60,7 @@
       <label for="model-author" class="mb-1 block text-xs font-medium text-slate-600">
         {t(locale, 'models.authorLabel')}
       </label>
-      <select id="model-author" class="atlas-input" bind:value={authorUid}>
+      <select id="model-author" class="atlas-input atlas-select" bind:value={authorUid}>
         <option value="">{t(locale, 'models.all')}</option>
         {#each authors as author (author.uid)}
           <option value={author.uid}>{author.name} · UID {author.uid}</option>

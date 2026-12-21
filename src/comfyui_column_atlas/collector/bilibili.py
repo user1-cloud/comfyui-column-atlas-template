@@ -388,6 +388,145 @@ def _strip_bili_suffix(title: str) -> str:
     return re.sub(r"\s*[-_]\s*哔哩哔哩.*$", "", title or "").strip()
 
 
+def parse_dynamic_item(
+    item: dict[str, Any], *, opus_payload: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    """Normalize one Bilibili space dynamic (any type) into column metadata."""
+    dyn_id = str(item.get("id_str") or "")
+    dyn_type = str(item.get("type") or "")
+    modules = item.get("modules") if isinstance(item.get("modules"), dict) else {}
+    author = modules.get("module_author") if isinstance(modules.get("module_author"), dict) else {}
+    dyn = (
+        modules.get("module_dynamic")
+        if isinstance(modules.get("module_dynamic"), dict)
+        else {}
+    )
+    major = dyn.get("major") if isinstance(dyn.get("major"), dict) else {}
+    major_type = str(major.get("type") or "")
+
+    if opus_payload is not None and (
+        dyn_type in ("DYNAMIC_TYPE_DRAW", "DYNAMIC_TYPE_ARTICLE")
+        or major_type == "MAJOR_TYPE_OPUS"
+    ):
+        return parse_opus_detail(dyn_id, opus_payload, item)
+
+    desc_block = dyn.get("desc") if isinstance(dyn.get("desc"), dict) else {}
+    desc = str(desc_block.get("text") or "").strip()
+    images: list[dict[str, Any]] = []
+    seen: set[str] = set()
+
+    def add_image(url: Any, width: Any = None, height: Any = None) -> None:
+        cleaned = _clean_url(str(url or ""))
+        if not cleaned or cleaned in seen:
+            return
+        seen.add(cleaned)
+        images.append(
+            {
+                "url": cleaned,
+                "width": width if isinstance(width, (int, float)) else None,
+                "height": height if isinstance(height, (int, float)) else None,
+            }
+        )
+
+    title = ""
+    url = f"https://t.bilibili.com/{dyn_id}"
+    if major_type == "MAJOR_TYPE_OPUS":
+        opus = major.get("opus") if isinstance(major.get("opus"), dict) else {}
+        title = str(opus.get("title") or "").strip()
+        for pic in opus.get("pics") or []:
+            if isinstance(pic, dict):
+                add_image(pic.get("url"), pic.get("width"), pic.get("height"))
+        jump = _clean_url(str(opus.get("jump_url") or ""))
+        if jump:
+            url = jump
+    elif major_type == "MAJOR_TYPE_ARCHIVE":
+        archive = major.get("archive") if isinstance(major.get("archive"), dict) else {}
+        title = str(archive.get("title") or "").strip()
+        add_image(archive.get("cover"))
+        jump = _clean_url(str(archive.get("jump_url") or ""))
+        if not jump and archive.get("bvid"):
+            jump = f"https://www.bilibili.com/video/{archive['bvid']}"
+        if jump:
+            url = jump
+    elif major_type == "MAJOR_TYPE_DRAW":
+        draw = major.get("draw") if isinstance(major.get("draw"), dict) else {}
+        for pic in draw.get("items") or []:
+            if isinstance(pic, dict):
+                add_image(
+                    pic.get("src") or pic.get("url"), pic.get("width"), pic.get("height")
+                )
+    elif major_type == "MAJOR_TYPE_COMMON":
+        common = major.get("common") if isinstance(major.get("common"), dict) else {}
+        title = str(common.get("title") or "").strip()
+        add_image(common.get("cover"))
+    elif dyn_type == "DYNAMIC_TYPE_FORWARD":
+        orig = item.get("orig") if isinstance(item.get("orig"), dict) else {}
+        orig_modules = (
+            orig.get("modules") if isinstance(orig.get("modules"), dict) else {}
+        )
+        orig_dyn = (
+            orig_modules.get("module_dynamic")
+            if isinstance(orig_modules.get("module_dynamic"), dict)
+            else {}
+        )
+        orig_major = (
+            orig_dyn.get("major") if isinstance(orig_dyn.get("major"), dict) else {}
+        )
+        orig_major_type = str(orig_major.get("type") or "")
+        orig_desc_block = (
+            orig_dyn.get("desc") if isinstance(orig_dyn.get("desc"), dict) else {}
+        )
+        orig_desc = str(orig_desc_block.get("text") or "").strip()
+        orig_title = ""
+        if orig_major_type == "MAJOR_TYPE_ARCHIVE":
+            archive = (
+                orig_major.get("archive")
+                if isinstance(orig_major.get("archive"), dict)
+                else {}
+            )
+            orig_title = str(archive.get("title") or "").strip()
+            add_image(archive.get("cover"))
+        elif orig_major_type == "MAJOR_TYPE_OPUS":
+            opus = orig_major.get("opus") if isinstance(orig_major.get("opus"), dict) else {}
+            orig_title = str(opus.get("title") or "").strip()
+            for pic in opus.get("pics") or []:
+                if isinstance(pic, dict):
+                    add_image(pic.get("url"), pic.get("width"), pic.get("height"))
+        elif orig_major_type == "MAJOR_TYPE_DRAW":
+            draw = orig_major.get("draw") if isinstance(orig_major.get("draw"), dict) else {}
+            for pic in draw.get("items") or []:
+                if isinstance(pic, dict):
+                    add_image(
+                        pic.get("src") or pic.get("url"), pic.get("width"), pic.get("height")
+                    )
+        elif orig_major_type == "MAJOR_TYPE_COMMON":
+            common = orig_major.get("common") if isinstance(orig_major.get("common"), dict) else {}
+            orig_title = str(common.get("title") or "").strip()
+            add_image(common.get("cover"))
+        if not orig_title:
+            orig_title = orig_desc.splitlines()[0].strip()[:80] if orig_desc else ""
+        if desc and desc != "转发动态":
+            title = desc
+        else:
+            title = orig_title
+
+    if not title and desc:
+        title = desc.splitlines()[0].strip()[:80]
+    if not title:
+        title = f"动态 {dyn_id}"
+    published = format_timestamp(author.get("pub_ts"))
+    return {
+        "title": title,
+        "author_name": str(author.get("name") or "").strip(),
+        "author_uid": str(author.get("mid") or "").strip(),
+        "published_at": published,
+        "updated_at": published,
+        "url": url,
+        "opus_id": None,
+        "images": images,
+    }
+
+
 def parse_opus_detail(
     opus_id: str, payload: dict[str, Any], feed_item: dict[str, Any] | None = None
 ) -> dict[str, Any]:
@@ -501,6 +640,9 @@ class BilibiliCollector:
     def _opus_list_path(self, uid: str) -> Path:
         return self.bili_cache / "opus_list" / f"{uid}.json"
 
+    def _dynamic_list_path(self, uid: str) -> Path:
+        return self.bili_cache / "dynamic_list" / f"{uid}.json"
+
     def _opus_raw_path(self, opus_id: str) -> Path:
         return self.bili_cache / "opus" / f"{opus_id}.json"
 
@@ -521,6 +663,87 @@ class BilibiliCollector:
                     self.api.refresh_session()
                 self.api._sleep(min(3 + attempt * 2, 10))
         raise last_error or CollectorError("API_ERROR")
+
+    def fetch_dynamic_list(self, uid: str) -> list[dict[str, Any]]:
+        """List every space dynamic (video, opus, article, forward, text, ...)."""
+        cache_path = self._dynamic_list_path(uid)
+        cached_raw = read_json(cache_path)
+        seen: dict[str, dict[str, Any]] = (
+            {
+                str(i.get("id_str")): i
+                for i in cached_raw
+                if isinstance(i, dict) and i.get("id_str")
+            }
+            if isinstance(cached_raw, list)
+            else {}
+        )
+        try:
+            self.api.warmup()
+            got: dict[str, dict[str, Any]] = {}
+            offset = ""
+            referer = f"https://space.bilibili.com/{uid}/dynamic"
+            for page in range(1, 30):
+                items: list[dict[str, Any]] = []
+                data: dict[str, Any] = {}
+                last_error: CollectorError | None = None
+                for attempt in range(6):
+                    try:
+                        # Bilibili' space dynamic feed answers an empty code-0 page
+                        # when rate-limited; rotate the anonymous session and retry.
+                        self.api.refresh_session()
+                        try:
+                            self.api._get(referer)
+                        except CollectorError:
+                            pass
+                        self.api._sleep(min(1.2 + attempt * 0.7, 3.0))
+                        payload = self.api.wbi_get_json(
+                            "/x/polymer/web-dynamic/v1/feed/space",
+                            {
+                                "host_mid": str(uid),
+                                "offset": offset,
+                                "features": "itemOpusStyle",
+                            },
+                            referer=referer,
+                        )
+                        _raise_api_error(payload)
+                    except CollectorError as exc:
+                        last_error = exc
+                        self.api._sleep(min(2 + attempt * 2, 8))
+                        continue
+                    data = payload.get("data") if isinstance(payload.get("data"), dict) else {}
+                    raw_items = data.get("items") or []
+                    items = [
+                        it
+                        for it in raw_items
+                        if isinstance(it, dict) and it.get("id_str")
+                    ]
+                    if items:
+                        break
+                    self.api._sleep(2)
+                if not items:
+                    if page == 1 and last_error is not None and not seen:
+                        raise last_error
+                    # An empty result past the first page also happens at the
+                    # natural end of the feed (or under soft rate limiting);
+                    # keep the cached list and stop quietly.
+                    break
+                for it in items:
+                    got[str(it["id_str"])] = it
+                next_offset = data.get("offset")
+                if not data.get("has_more") or not next_offset:
+                    break
+                if str(next_offset) == str(offset):
+                    break
+                offset = str(next_offset)
+                self.api._sleep(0.8)
+            if got:
+                seen.update(got)
+                write_json_atomic(cache_path, list(seen.values()))
+        except CollectorError as exc:
+            self.report.errors.append(f"dynamic list {uid}: {exc.code} (using cached list if any)")
+            if not seen:
+                return []
+        return list(seen.values())
 
     def fetch_opus_list(self, uid: str) -> list[dict[str, Any]]:
         """List every opus (图文动态) of an account; cv-backed opus are included."""
@@ -740,8 +963,80 @@ class BilibiliCollector:
         else:
             self.report.unchanged.append(ref)
 
+    def _collect_dynamics(self, uid: str, *, refresh: bool = False) -> None:
+        """Collect every space dynamic: videos, opus/图文, forwards, text, ..."""
+        feed_items = self.fetch_dynamic_list(uid)
+        if not feed_items:
+            return
+        columns = self.store.load_all_columns()
+        by_article_id = {c.article_id: c for c in columns if c.author_uid == str(uid)}
+        known_opus = {c.opus_id for c in columns if c.opus_id}
+        for feed_item in feed_items:
+            dyn_id = str(feed_item.get("id_str") or "")
+            if not dyn_id:
+                continue
+            dtype = str(feed_item.get("type") or "")
+            modules = feed_item.get("modules") if isinstance(feed_item.get("modules"), dict) else {}
+            dyn = (
+                modules.get("module_dynamic")
+                if isinstance(modules.get("module_dynamic"), dict)
+                else {}
+            )
+            major = dyn.get("major") if isinstance(dyn.get("major"), dict) else {}
+            major_type = str(major.get("type") or "")
+            is_opus_like = dtype in ("DYNAMIC_TYPE_DRAW", "DYNAMIC_TYPE_ARTICLE") or (
+                major_type == "MAJOR_TYPE_OPUS"
+            )
+            prior = by_article_id.get(dyn_id)
+            if is_opus_like:
+                if dyn_id in known_opus:
+                    # cv-backed columns are keyed by cv id; only pure-opus columns
+                    # have article_id == opus_id and can be refreshed here.
+                    refreshable = prior is not None and prior.opus_id == dyn_id
+                    if not (refresh and refreshable):
+                        continue
+            else:
+                if dyn_id in known_opus and prior is None:
+                    continue
+                if prior is not None and not refresh:
+                    continue
+            opus_payload: dict[str, Any] | None = None
+            if is_opus_like:
+                try:
+                    opus_payload = self.fetch_opus_raw(
+                        dyn_id, refresh=refresh and prior is not None
+                    )
+                except CollectorError as exc:
+                    self.report.errors.append(
+                        f"opus {dyn_id}: {exc.code} (using dynamic summary)"
+                    )
+            meta = parse_dynamic_item(feed_item, opus_payload=opus_payload)
+            collected = self._download_images(f"dynamic {dyn_id}", meta["images"])
+            ref = f"{uid}/{dyn_id}"
+            opus_id = dyn_id if is_opus_like else None
+            try:
+                status = upsert_column(
+                    store=self.store,
+                    uid=str(uid),
+                    author_name=str(meta.get("author_name") or ""),
+                    article_id=dyn_id,
+                    title=str(meta["title"]),
+                    url=str(meta["url"]),
+                    published_at=meta.get("published_at"),
+                    updated_at=meta.get("updated_at"),
+                    images=collected,
+                    opus_id=opus_id,
+                )
+            except Exception as exc:
+                self.report.errors.append(f"{ref}: {exc.__class__.__name__}")
+                continue
+            by_article_id[dyn_id] = self.store.load_column(str(uid), dyn_id)  # type: ignore[assignment]
+            if opus_id:
+                known_opus.add(opus_id)
+            self._record_status(ref, status)
+
     def _collect_opus(self, uid: str, *, refresh: bool = False) -> None:
-        """Collect pure opus (图文动态) posts not already represented by a cv column."""
+        """Supplement: older pure opus (图文动态) missing from the dynamics feed."""
         feed_items = self.fetch_opus_list(uid)
         if not feed_items:
             return
@@ -763,10 +1058,6 @@ class BilibiliCollector:
                 self.report.errors.append(f"opus {opus_id}: {exc.code}")
                 continue
             meta = parse_opus_detail(opus_id, payload, feed_item)
-            if not meta["images"]:
-                # Text-only dynamics are not 图文 columns; skip them instead of
-                # creating an empty column record.
-                continue
             collected = self._download_images(f"opus {opus_id}", meta["images"])
             ref = f"{uid}/{opus_id}"
             try:
@@ -822,6 +1113,7 @@ class BilibiliCollector:
                     self.report.errors.append(f"{ref}: {exc.__class__.__name__}")
                     continue
                 self._record_status(ref, status)
+            self._collect_dynamics(str(uid), refresh=refresh)
             self._collect_opus(str(uid), refresh=refresh)
         if self._owns_api:
             self.api.close()
@@ -874,6 +1166,7 @@ __all__ = [
     "CollectorError",
     "collect_bilibili",
     "parse_article_detail",
+    "parse_dynamic_item",
     "parse_opus_detail",
     "sign_wbi",
 ]

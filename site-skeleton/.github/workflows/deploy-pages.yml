@@ -67,6 +67,8 @@ jobs:
         run: pnpm --dir .atlas-template/frontend install --frozen-lockfile
 
       - name: Validate generated data and build static site
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           atlas validate --config atlas.yaml

@@ -18,6 +18,7 @@
 
   let query = $state('');
   let authorUid = $state('');
+  let onlyWorkflow = $state(true);
   let index = $state<SearchIndex | null>(null);
   let searchState = $state<'loading' | 'ready' | 'error'>('loading');
 
@@ -34,13 +35,16 @@
   });
 
   let filtered = $derived.by(() => {
-    const byAuthor = cards.filter((card) => !authorUid || card.author_uid === authorUid);
+    const base = cards.filter(
+      (card) =>
+        (!onlyWorkflow || card.has_workflow) && (!authorUid || card.author_uid === authorUid),
+    );
     const q = query.trim();
-    if (!q) return byAuthor;
+    if (!q) return base;
     if (index) {
       const ids = searchIds(index, q) ?? [];
       const order = new Map(ids.map((id, i) => [id, i]));
-      return byAuthor
+      return base
         .filter((card) => order.has(`${card.author_uid}:${card.article_id}`))
         .sort(
           (a, b) =>
@@ -49,21 +53,22 @@
         );
     }
     if (searchState === 'error') {
-      return filterArticles(byAuthor, { authorUid: '', query: q });
+      return filterArticles(base, { authorUid: '', query: q });
     }
-    return byAuthor;
+    return base;
   });
 
   function clearFilters(): void {
     query = '';
     authorUid = '';
+    onlyWorkflow = true;
   }
 
-  const hasFilters = $derived(Boolean(query.trim() || authorUid));
+  const hasFilters = $derived(Boolean(query.trim() || authorUid || !onlyWorkflow));
 </script>
 
 <section class="space-y-5" aria-label={t(locale, 'home.title')}>
-  <div class="atlas-card grid gap-3 p-4 md:grid-cols-[minmax(0,1fr)_220px_auto] md:items-end">
+  <div class="atlas-card grid gap-3 p-4 md:grid-cols-[minmax(0,1fr)_220px_auto_auto] md:items-end">
     <div>
       <label for="home-search" class="mb-1 block text-xs font-medium text-slate-600">
         {t(locale, 'home.searchLabel')}
@@ -81,14 +86,26 @@
       <label for="home-author" class="mb-1 block text-xs font-medium text-slate-600">
         {t(locale, 'home.authorLabel')}
       </label>
-      <select id="home-author" class="atlas-input" bind:value={authorUid}>
+      <select id="home-author" class="atlas-input atlas-select" bind:value={authorUid}>
         <option value="">{t(locale, 'home.allAuthors')}</option>
         {#each authors as author (author.uid)}
           <option value={author.uid}>{author.name} · UID {author.uid}</option>
         {/each}
       </select>
     </div>
-    <button type="button" class="atlas-btn" onclick={clearFilters} disabled={!hasFilters}>
+    <label
+      for="home-only-workflow"
+      class="flex h-9 cursor-pointer items-center gap-2 text-sm font-medium whitespace-nowrap text-slate-700 select-none"
+    >
+      <input
+        id="home-only-workflow"
+        type="checkbox"
+        class="atlas-checkbox"
+        bind:checked={onlyWorkflow}
+      />
+      <span>{t(locale, 'home.onlyWorkflow')}</span>
+    </label>
+    <button type="button" class="atlas-btn h-9" onclick={clearFilters} disabled={!hasFilters}>
       {t(locale, 'home.clear')}
     </button>
   </div>
@@ -146,7 +163,12 @@
               <p class="text-xs text-slate-500">{t(locale, 'home.published', { date: formatDate(locale, card.published_at) })}</p>
             {/if}
             <div class="mt-auto flex flex-wrap gap-1.5 pt-2">
-              <span class="atlas-chip">{t(locale, 'home.cardImages', { count: card.image_count })}</span>
+              <span class="atlas-chip">
+                {t(locale, 'home.cardWorkflowImages', { count: card.workflow_image_count })}
+              </span>
+              <span class="atlas-chip">
+                {t(locale, 'home.cardTotalImages', { count: card.image_count })}
+              </span>
             </div>
             <div class="flex items-center justify-between pt-1 text-xs">
               <a

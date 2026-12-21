@@ -68,6 +68,8 @@ jobs:
         run: pnpm --dir .atlas-template/frontend test
 
       - name: Build static site
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: atlas build --config atlas.yaml --template-dir .atlas-template
 
       - name: Privacy scan repository and build output

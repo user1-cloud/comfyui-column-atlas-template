@@ -321,6 +321,11 @@ def publish_site(
         )
         thumb = cover.derivatives.thumbnail if cover and cover.derivatives else None
         preview = cover.derivatives.preview if cover and cover.derivatives else None
+        workflow_image_count = sum(
+            1
+            for image in detail.images
+            if image.prompt_entries or image.lora_usages or image.base_models
+        )
         summaries.append(
             ArticleSummary(
                 article_id=detail.article_id,
@@ -333,6 +338,8 @@ def publish_site(
                 image_count=detail.image_count,
                 thumbnail=thumb,
                 preview=preview,
+                has_workflow=workflow_image_count > 0,
+                workflow_image_count=workflow_image_count,
             )
         )
 

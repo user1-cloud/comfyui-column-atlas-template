@@ -1,6 +1,7 @@
 const messages = {
   'nav.home': '首页',
   'nav.models': '模型总表',
+  'nav.changelog': '更新日志',
   'nav.about': '关于',
   'nav.primaryLabel': '主导航',
   'nav.skipToContent': '跳到正文',
@@ -23,13 +24,16 @@ const messages = {
   'home.searchPlaceholder': '搜索标题、作者、提示词或模型名…',
   'home.authorLabel': '按作者筛选',
   'home.allAuthors': '全部作者',
+  'home.onlyWorkflow': '仅显示含工作流的',
   'home.clear': '清除筛选',
   'home.loading': '正在加载搜索索引…',
   'home.loadFailed': '搜索索引加载失败，已切换为标题筛选。',
   'home.results': '共 {count} 篇专栏',
   'home.noResults': '没有匹配的专栏',
-  'home.noResultsHint': '尝试更换关键字或选择其他作者。',
+  'home.noResultsHint': '尝试更换关键字、选择其他作者，或取消“仅显示含工作流的”。',
   'home.cardImages': '{count} 张图片',
+  'home.cardWorkflowImages': '{count} 张带工作流',
+  'home.cardTotalImages': '共 {count} 张',
   'home.readArticle': '查看详情',
   'home.published': '发布于 {date}',
   'home.updated': '更新于 {date}',
@@ -117,6 +121,14 @@ const messages = {
   'about.templateVersion': '模板版本：{version}',
   'about.generatedAt': '构建时间：{date}',
 
+  'changelog.title': '更新日志',
+  'changelog.subtitle': '从 GitHub 仓库读取的最近站点更新与提交记录。',
+  'changelog.viewOnGitHub': '在 GitHub 查看提交历史',
+  'changelog.unavailable': '暂时无法从 GitHub 获取更新记录，可直接前往 GitHub 查看。',
+  'changelog.empty': '暂无更新记录。',
+  'changelog.releases': '版本发布',
+  'changelog.commitLabel': '查看提交 {sha}',
+
   'a11y.external': '外部链接',
   'a11y.bilibiliSource': '原文链接',
 
@@ -131,10 +143,12 @@ const messages = {
 
   'meta.homeTitle': '{site}',
   'meta.modelsTitle': '模型总表 · {site}',
+  'meta.changelogTitle': '更新日志 · {site}',
   'meta.aboutTitle': '关于 · {site}',
   'meta.articleTitle': '{title} · {site}',
   'meta.descriptionHome': '{title}：{description}',
   'meta.descriptionModels': '{site} 的 LoRA 模型总表与图片用量反查。',
+  'meta.descriptionChangelog': '{site} 的 GitHub 更新日志与提交记录。',
   'meta.descriptionAbout': '{site} 的数据来源、更新方式、版权与纠错说明。',
   'meta.descriptionArticle': '查看《{title}》的提示词、LoRA 权重与基础模型信息。',
 } as const;

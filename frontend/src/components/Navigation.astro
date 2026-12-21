@@ -6,7 +6,7 @@ interface Props {
   locale: string;
   defaultLocale: string;
   pathWithoutLocale?: string;
-  current: 'home' | 'models' | 'about' | 'article';
+  current: 'home' | 'models' | 'changelog' | 'about' | 'article';
 }
 
 const { locale, defaultLocale, current } = Astro.props;
@@ -16,6 +16,7 @@ const linkFor = (path: string) => localizedUrl(locale, defaultLocale, path);
 const items = [
   { key: 'home', label: t['nav.home'], href: linkFor('') },
   { key: 'models', label: t['nav.models'], href: linkFor('models/') },
+  { key: 'changelog', label: t['nav.changelog'], href: linkFor('changelog/') },
   { key: 'about', label: t['nav.about'], href: linkFor('about/') },
 ];
 ---

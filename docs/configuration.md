@@ -62,7 +62,7 @@ models:
 
 ## 配置项说明
 
-- `sources.bilibili.uids`：采集层要抓取的 B 站账号 UID 列表（字符串）。采集层会同时抓取该账号的 cv 专栏（`/x/space/wbi/article` + `/x/article/view`）和纯 opus 图文动态（`/x/polymer/web-dynamic/v1/opus/feed/space` + `/x/polymer/web-dynamic/v1/opus/detail`）；两者的对应关系通过专栏记录里的 `opus_id` 去重，纯 opus 记录的 `article_id` 即其 `opus_id`。
+- `sources.bilibili.uids`：采集层要抓取的 B 站账号 UID 列表（字符串）。采集层会抓取该账号的全部动态：主页动态流（`/x/polymer/web-dynamic/v1/feed/space`，WBI 签名，覆盖投稿视频、cv 专栏、opus 图文、转发、纯文字等），并用 cv 专栏接口（`/x/space/wbi/article` + `/x/article/view`）与 opus 图文接口（`/x/polymer/web-dynamic/v1/opus/feed/space` + `/x/polymer/web-dynamic/v1/opus/detail`）补齐与去重；对应关系通过专栏记录里的 `opus_id` 去重，纯 opus 记录的 `article_id` 即其 `opus_id`。
 - `sources.bilibili.cookie_env`：环境变量名；当该环境变量存在时，采集层把它作为 Cookie 请求头发送。Cookie 不会被写入任何配置、数据或日志。
 - `paths.output_dir`：`data/`，既是网页数据库（`articles/<uid>/<id>.json`、`authors.json`），也存放 `atlas publish` 派生的索引。
 - `paths.media_dir`、`media.*`：WebP 派生图输出目录与尺寸/质量参数。

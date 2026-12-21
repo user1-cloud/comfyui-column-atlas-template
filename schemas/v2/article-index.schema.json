@@ -23,6 +23,11 @@
           "default": null,
           "title": "Cover Image Id"
         },
+        "has_workflow": {
+          "default": false,
+          "title": "Has Workflow",
+          "type": "boolean"
+        },
         "image_count": {
           "default": 0,
           "title": "Image Count",
@@ -81,6 +86,11 @@
         "url": {
           "title": "Url",
           "type": "string"
+        },
+        "workflow_image_count": {
+          "default": 0,
+          "title": "Workflow Image Count",
+          "type": "integer"
         }
       },
       "required": [

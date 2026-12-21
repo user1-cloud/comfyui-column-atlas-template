@@ -184,6 +184,11 @@ def _run_build(
     env["ATLAS_BASE"] = cfg.site.base
     env["ATLAS_OUT_DIR"] = str(out_dir)
     env["ATLAS_TEMPLATE_VERSION"] = __version__
+    from comfyui_column_atlas.site.changelog import fetch_changelog
+
+    changelog_cache = paths.cache_dir / "github-changelog.json"
+    fetch_changelog(site_dir, cache_path=changelog_cache, env=env)
+    env["ATLAS_CHANGELOG_FILE"] = str(changelog_cache)
     proc = subprocess.run(
         [*pnpm, "run", "build"],
         cwd=str(frontend),
@@ -225,7 +230,7 @@ def cmd_init_site(
         None, "--template-repo", help="owner/repo written to template.lock.json."
     ),
     ref: str = typer.Option(
-        "v2.0.0", "--ref", help="Template tag or commit SHA written to template.lock.json."
+        "v2.1.0", "--ref", help="Template tag or commit SHA written to template.lock.json."
     ),
     template_dir: str | None = typer.Option(
         None, "--template-dir", help="Template checkout directory."

@@ -145,7 +145,12 @@ def test_three_layers_produce_clean_database_and_site(tmp_path: Path):
     # Derived indexes; plain column is included too (empty data is still valid).
     index = json.loads((data / "articles.index.json").read_text(encoding="utf-8"))["articles"]
     assert [a["article_id"] for a in index] == ["1000002", "1000001"]
-    assert all("workflow_image_count" not in a for a in index)
+    # Derived index carries workflow counts for the home-page filter/cards;
+    # database records above never store has_workflow/workflow_image_count.
+    index_by_id = {a["article_id"]: a for a in index}
+    assert index_by_id["1000001"]["has_workflow"] is True
+    assert index_by_id["1000001"]["workflow_image_count"] == 1
+    assert isinstance(index_by_id["1000002"]["has_workflow"], bool)
     models = json.loads((data / "models.index.json").read_text(encoding="utf-8"))["models"]
     alpha = next(m for m in models if m["marker"] == "alpha-lora")
     assert alpha["model_key"] == sha_model_key(sha256_bytes(b"alpha-bytes"))
