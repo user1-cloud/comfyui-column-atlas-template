@@ -24,8 +24,8 @@ function renderInline(text: string): string {
 
 /**
  * Minimal, dependency-free Markdown renderer for site-level about pages.
- * Supports headings (##/###), paragraphs, unordered lists, bold, inline code
- * and safe links. Raw HTML is escaped.
+ * Supports headings (# to ######), paragraphs, unordered lists, bold, inline
+ * code and safe links. Raw HTML is escaped.
  */
 export function renderMarkdown(markdown: string): string {
   const lines = markdown.replace(/\r\n?/g, '\n').split('\n');
@@ -53,7 +53,7 @@ export function renderMarkdown(markdown: string): string {
       flushList();
       continue;
     }
-    const heading = /^(#{2,3})\s+(.*)$/.exec(line);
+    const heading = /^(#{1,6})\s+(.*)$/.exec(line);
     if (heading) {
       flushParagraph();
       flushList();

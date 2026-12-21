@@ -173,12 +173,19 @@ html.dark {
     @apply h-4 w-4 cursor-pointer rounded-sm border-atlas-border accent-atlas-accent;
   }
 
+  .atlas-prose h1,
   .atlas-prose h2 {
     @apply mt-8 mb-3 text-xl font-semibold;
   }
 
   .atlas-prose h3 {
     @apply mt-6 mb-2 text-lg font-semibold;
+  }
+
+  .atlas-prose h4,
+  .atlas-prose h5,
+  .atlas-prose h6 {
+    @apply mt-5 mb-2 text-base font-semibold;
   }
 
   .atlas-prose p {

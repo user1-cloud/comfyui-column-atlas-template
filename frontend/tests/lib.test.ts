@@ -50,6 +50,14 @@ describe('markdown renderer', () => {
     expect(html).toContain('<ul><li>项目一</li><li>项目二</li></ul>');
   });
 
+  it('renders all ATX heading levels including a single #', () => {
+    const html = renderMarkdown('# 一级\n\n## 二级\n\n###### 六级');
+    expect(html).toContain('<h1>一级</h1>');
+    expect(html).toContain('<h2>二级</h2>');
+    expect(html).toContain('<h6>六级</h6>');
+    expect(html).not.toContain('# 一级');
+  });
+
   it('escapes raw HTML and rejects javascript links', () => {
     const html = renderMarkdown('<script>alert(1)</script>\n\n[bad](javascript:alert(1))');
     expect(html).not.toContain('<script>');
