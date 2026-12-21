@@ -9,7 +9,7 @@ v2 把旧的 `atlas update` 单条流水线拆成「采集 → 解析 → 发布
 3. 用本地归档重新建库（旧的原图库 `.originals/`、哈希缓存 `.cache/hash_cache.json` 会被复用）：
 
 ```powershell
-atlas collect --config atlas.yaml --archive-root D:\path\to\local-archive
+atlas collect --config atlas.yaml --archive-root ./local-archive
 atlas parse all --config atlas.yaml
 atlas publish --config atlas.yaml
 ```

@@ -27,7 +27,7 @@
 # 第三层：采集。手动运行时抓取自己 B 站账号的专栏图文并下载原图到本地（需要 Cookie 时设置 BILIBILI_COOKIE）
 atlas collect --config atlas.yaml
 # 或者导入以前下载好的本地归档（清单.json + 专栏文件夹）
-atlas collect --config atlas.yaml --archive-root D:\path\to\archive
+atlas collect --config atlas.yaml --archive-root ./local-archive
 
 # 第二层：解析。解析某专栏的原图并把结果写回该专栏记录（也支持 --image 指定若干图片）
 atlas parse column 123456789/53151660 --config atlas.yaml

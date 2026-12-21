@@ -1,7 +1,7 @@
 <script lang="ts">
   import { t } from '@/i18n';
   import { describeWeights } from '@/lib/format';
-  import { buildCivitaiSearchUrl } from '@/lib/models';
+  import { buildCivitaiSearchUrl, isSha256Hash } from '@/lib/models';
   import { localizedUrl } from '@/lib/paths';
   import type { LoraUsage, ModelMini } from '@/types/data';
 
@@ -21,7 +21,8 @@
   const modelHref = $derived(
     localizedUrl(locale, defaultLocale, `models/#model-${encodeURIComponent(usage.model_key)}`),
   );
-  const civitaiHref = $derived(buildCivitaiSearchUrl(marker));
+  const hasHash = $derived(isSha256Hash(sha256));
+  const civitaiHref = $derived(buildCivitaiSearchUrl(marker, sha256));
 </script>
 
 <article class="rounded-md border border-atlas-border bg-atlas-soft/50 px-3 py-2.5" aria-label={marker}>
@@ -49,7 +50,7 @@
 
   <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
     <a href={civitaiHref} target="_blank" rel="noopener noreferrer" class="font-medium">
-      {t(locale, 'models.civitaiSearch')} <span aria-hidden="true">↗</span>
+      {hasHash ? t(locale, 'models.civitaiHashSearch') : t(locale, 'models.civitaiSearch')} <span aria-hidden="true">↗</span>
     </a>
     {#if sha256}
       <details class="group/sha min-w-0 open:basis-full">
@@ -66,4 +67,7 @@
       </span>
     {/if}
   </div>
+  <p class="mt-1 text-[11px] leading-snug text-slate-500">
+    {hasHash ? t(locale, 'models.civitaiHashNote') : t(locale, 'models.civitaiComputedNote')}
+  </p>
 </article>

@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { filterArticles, filterModels, collectUsageAuthors } from '@/lib/filter';
-import { buildArticleCards, buildModelRows, countAuthors, totalImages } from '@/lib/models';
+import {
+  buildArticleCards,
+  buildCivitaiSearchUrl,
+  buildModelRows,
+  countAuthors,
+  isSha256Hash,
+  totalImages,
+} from '@/lib/models';
 import {
   authorsFixture,
   detailsFixture,
@@ -79,5 +86,19 @@ describe('model reverse lookup and filters', () => {
     const gamma = rows.find((m) => m.marker === 'gamma-lora')!;
     expect(gamma.usages).toEqual([]);
     expect(gamma.sha256).toBe('c'.repeat(64));
+  });
+
+  it('builds CivitAI lookup URL from SHA256 hash and falls back to name search', () => {
+    const hash = 'A'.repeat(64);
+    expect(isSha256Hash(hash)).toBe(true);
+    expect(isSha256Hash('A'.repeat(16))).toBe(false);
+    expect(isSha256Hash(null)).toBe(false);
+    expect(buildCivitaiSearchUrl('renamed-marker', hash)).toBe(
+      `https://civitai.com/api/v1/model-versions/by-hash/${'a'.repeat(64)}`,
+    );
+    expect(buildCivitaiSearchUrl('renamed-marker', null)).toBe(
+      'https://civitai.com/search/models?query=renamed%20marker&sortBy=models_v9',
+    );
+    expect(buildCivitaiSearchUrl('renamed-marker', 'not-a-sha')).toContain('/search/models?query=');
   });
 });

@@ -1,5 +1,5 @@
 """ComfyUI Column Atlas template package."""
 
-__version__ = "2.1.1"
+__version__ = "2.1.2"
 SCHEMA_VERSION = "2.0.0"
 TEMPLATE_REPOSITORY = "comfyui-column-atlas-template"

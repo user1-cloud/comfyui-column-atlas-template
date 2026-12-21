@@ -32,8 +32,23 @@ export function totalImages(cards: AtlasArticleCard[]): number {
   return cards.reduce((sum, card) => sum + card.image_count, 0);
 }
 
-/** Build a best-effort CivitAI search URL from a model marker. */
-export function buildCivitaiSearchUrl(marker: string): string {
+const SHA256_RE = /^[0-9a-f]{64}$/i;
+
+/** Whether a value is a complete SHA-256 hash usable by CivitAI's hash lookup. */
+export function isSha256Hash(value: string | null | undefined): value is string {
+  return typeof value === 'string' && SHA256_RE.test(value.trim());
+}
+
+/**
+ * Build a best-effort CivitAI lookup URL.
+ * Prefer the official model-version hash lookup when a full SHA-256 is known,
+ * because local model names are often renamed. Only fall back to a name search
+ * when no usable hash exists.
+ */
+export function buildCivitaiSearchUrl(marker: string, sha256?: string | null): string {
+  if (isSha256Hash(sha256)) {
+    return `https://civitai.com/api/v1/model-versions/by-hash/${sha256.trim().toLowerCase()}`;
+  }
   const query = marker.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim() || marker;
   return `https://civitai.com/search/models?query=${encodeURIComponent(query)}&sortBy=models_v9`;
 }

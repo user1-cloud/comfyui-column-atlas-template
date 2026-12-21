@@ -15,7 +15,7 @@
 
 `atlas publish` 写入前与 `atlas privacy-scan` 都会检查 `data/` JSON、构建产物与媒体文件：
 
-- Windows 盘符路径、UNC 路径、`file://`、常见用户主目录路径。
+- Windows 盘符路径、UNC 路径、`file` 协议 URL、常见用户主目录路径。
 - 当前机器环境值（用户名、主目录、计算机名）与 `privacy.forbidden_strings`。
 - Cookie/SESSDATA/Authorization/Bearer/API Token 等凭据模式与敏感查询参数。
 - WebP/PNG 衍生图中的 EXIF、文本块等附加元数据。

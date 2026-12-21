@@ -115,6 +115,8 @@ const messages = {
   'models.hashNone': '—',
   'models.civitaiSearch': '在 C 站搜索',
   'models.civitaiComputedNote': '按模型名推算的搜索链接，不保证存在对应模型。',
+  'models.civitaiHashSearch': '在 C 站按哈希查询',
+  'models.civitaiHashNote': '按 SHA256 哈希查询 C 站模型版本（打开为官方 API 返回的 JSON），不保证存在对应模型。',
   'models.mobileHint': '小屏幕可横向滚动表格查看完整字段。',
 
   'about.title': '关于本站',

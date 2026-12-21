@@ -8,7 +8,7 @@
     type ModelFilters,
   } from '@/lib/filter';
   import { describeWeights } from '@/lib/format';
-  import { buildCivitaiSearchUrl } from '@/lib/models';
+  import { buildCivitaiSearchUrl, isSha256Hash } from '@/lib/models';
   import { articlePathWithoutLocale, localizedUrl } from '@/lib/paths';
   import type { ModelRow } from '@/types/data';
 
@@ -106,7 +106,8 @@
         </thead>
         <tbody>
           {#each filtered as model (model.model_key)}
-            {@const civitaiHref = buildCivitaiSearchUrl(model.marker)}
+            {@const hasHash = isSha256Hash(model.sha256)}
+            {@const civitaiHref = buildCivitaiSearchUrl(model.marker, model.sha256)}
             {@const isOpen = Boolean(expanded[model.model_key])}
             <tr id={`model-${encodeURIComponent(model.model_key)}`} class="border-t border-atlas-border align-top">
               <td class="max-w-[240px] px-3 py-3">
@@ -114,10 +115,10 @@
                   {model.marker}
                 </p>
                 <a href={civitaiHref} target="_blank" rel="noopener noreferrer" class="mt-1 inline-block text-xs">
-                  {t(locale, 'models.civitaiSearch')} <span aria-hidden="true">↗</span>
+                  {hasHash ? t(locale, 'models.civitaiHashSearch') : t(locale, 'models.civitaiSearch')} <span aria-hidden="true">↗</span>
                 </a>
                 <p class="mt-0.5 text-[11px] leading-snug text-slate-500">
-                  {t(locale, 'models.civitaiComputedNote')}
+                  {hasHash ? t(locale, 'models.civitaiHashNote') : t(locale, 'models.civitaiComputedNote')}
                 </p>
               </td>
               <td class="px-3 py-3 font-mono text-xs break-all text-slate-700">
