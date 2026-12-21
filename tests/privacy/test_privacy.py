@@ -57,6 +57,8 @@ def test_scan_detects_environment_values():
     assert "ENV_USERNAME" in rules
     assert "ENV_HOSTNAME" in rules
     assert "ENV_SECRET" in rules
+    # Generic CI account names ("runner" on GitHub Actions) must not flag ordinary words.
+    assert scan_text("GitHub runner os and runner", env={"USERNAME": "runner"}) == []
 
 
 def test_scan_does_not_flag_clean_public_json_or_urls():

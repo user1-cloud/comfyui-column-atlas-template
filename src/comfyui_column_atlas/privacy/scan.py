@@ -47,6 +47,30 @@ SKIP_DIR_NAMES = {
     ".ruff_cache",
 }
 SKIP_FILE_NAMES = {"atlas.local.yaml", ".env"}
+# Generic CI/container account names must not flag ordinary documentation words (GitHub runners use "runner").
+GENERIC_ENV_USERNAMES = {
+    "runner",
+    "user",
+    "users",
+    "admin",
+    "administrator",
+    "root",
+    "ubuntu",
+    "github",
+    "gha",
+    "ci",
+    "build",
+    "builder",
+    "dev",
+    "developer",
+    "test",
+    "node",
+    "docker",
+    "jenkins",
+    "vagrant",
+    "ec2-user",
+    "clouduser",
+}
 
 PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("WINDOWS_PATH", re.compile(r"(?<![A-Za-z0-9])[A-Za-z]:\\[^\s\"'<>|]+")),
@@ -170,6 +194,8 @@ def scan_text(
         if not needle:
             continue
         if rule == "ENV_USERNAME":
+            if needle in GENERIC_ENV_USERNAMES:
+                continue
             # Short names (e.g. three letters) otherwise match random fragments inside hashes or URLs.
             pattern = re.compile(
                 r"(?<![a-z0-9])" + re.escape(needle) + r"(?![a-z0-9])", re.IGNORECASE
