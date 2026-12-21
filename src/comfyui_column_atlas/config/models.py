@@ -23,6 +23,7 @@ class BilibiliConfig(StrictModel):
     timeout_s: float = Field(default=20.0, gt=0)
     page_size: int = Field(default=30, ge=1, le=100)
     api_base: str = "https://api.bilibili.com"
+    web_base: str = "https://www.bilibili.com"
 
     @field_validator("uids", mode="before")
     @classmethod
@@ -43,24 +44,13 @@ class BilibiliConfig(StrictModel):
         return result
 
 
-class LocalSourceConfig(StrictModel):
-    root: str = ""
-
-    @field_validator("root", mode="before")
-    @classmethod
-    def _strip_root(cls, value: Any) -> str:
-        return str(value or "").strip()
-
-
 class SourcesConfig(StrictModel):
     bilibili: BilibiliConfig = Field(default_factory=BilibiliConfig)
-    local: LocalSourceConfig = Field(default_factory=LocalSourceConfig)
 
 
 class PathsConfig(StrictModel):
     output_dir: str = "./data"
     media_dir: str = "./public/media"
-    state_dir: str = "./state"
     cache_dir: str = "./.cache"
     originals_dir: str = "./.originals"
     logs_dir: str = "./logs"
@@ -142,10 +132,6 @@ class PrivacyConfig(StrictModel):
         return [str(v) for v in value if str(v).strip()]
 
 
-class UpdateConfig(StrictModel):
-    strict_mode: bool = False
-
-
 class AppConfig(StrictModel):
     schema_version: str = SCHEMA_VERSION
     sources: SourcesConfig = Field(default_factory=SourcesConfig)
@@ -154,13 +140,12 @@ class AppConfig(StrictModel):
     media: MediaConfig = Field(default_factory=MediaConfig)
     site: SiteConfig = Field(default_factory=SiteConfig)
     privacy: PrivacyConfig = Field(default_factory=PrivacyConfig)
-    update: UpdateConfig = Field(default_factory=UpdateConfig)
 
     @field_validator("schema_version")
     @classmethod
     def _major_version(cls, value: str) -> str:
         if not re.match(r"^\d+\.\d+\.\d+$", value):
             raise ValueError("schema_version must be semantic version x.y.z")
-        if not value.startswith("1."):
+        if not value.startswith("2."):
             raise ValueError(f"unsupported schema_version: {value}")
         return value

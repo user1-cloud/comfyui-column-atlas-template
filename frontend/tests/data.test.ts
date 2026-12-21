@@ -24,17 +24,9 @@ function makeSite(): string {
   fs.writeFileSync(
     path.join(dir, 'data', 'manifest.json'),
     JSON.stringify({
-      schema_version: '1.0.0',
-      generated_at: '2000-01-01T00:00:00+08:00',
+      schema_version: '2.0.0',
       site: { default_locale: 'zh-CN', locales: ['zh-CN', 'en'], base: '/', title: 'Synthetic', description: '' },
-      counts: {
-        articles_published: 1,
-        articles_excluded_without_workflow: 0,
-        images_total: 1,
-        images_failed: 0,
-        models_total: 0,
-        models_not_checked: 0,
-      },
+      counts: { articles: 1, images: 0, models: 0, authors: 0 },
       files: {
         search: { 'zh-CN': 'search/zh-CN.json', en: 'search/en.json' },
         article_files: ['articles/900000000001/1000001.json'],
@@ -43,19 +35,18 @@ function makeSite(): string {
   );
   fs.writeFileSync(
     path.join(dir, 'data', 'authors.json'),
-    JSON.stringify({ schema_version: '1.0.0', authors: [] }),
+    JSON.stringify({ schema_version: '2.0.0', authors: [] }),
   );
   fs.writeFileSync(
     path.join(dir, 'data', 'articles', '900000000001', '1000001.json'),
     JSON.stringify({
-      schema_version: '1.0.0',
+      schema_version: '2.0.0',
       article_id: '1000001',
       author_uid: '900000000001',
       author_name: 'Synthetic Author',
       title: 'Synthetic Column',
       url: 'https://www.bilibili.com/read/cv1000001',
       cover_image_id: null,
-      workflow_image_count: 0,
       image_count: 0,
       images: [],
       published_at: null,
@@ -64,7 +55,7 @@ function makeSite(): string {
   );
   fs.writeFileSync(
     path.join(dir, 'data', 'search', 'zh-CN.json'),
-    JSON.stringify({ schema_version: '1.0.0', locale: 'zh-CN', documents: [] }),
+    JSON.stringify({ schema_version: '2.0.0', locale: 'zh-CN', documents: [] }),
   );
   fs.writeFileSync(path.join(dir, 'content', 'zh-CN', 'about.md'), '# About\n\nSynthetic content.\n');
   return dir;
@@ -102,18 +93,18 @@ describe('build-time data loader', () => {
     const site = makeSite();
     const manifestPath = path.join(site, 'data', 'manifest.json');
     const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
-    manifest.schema_version = '2.0.0';
+    manifest.schema_version = '1.0.0';
     fs.writeFileSync(manifestPath, JSON.stringify(manifest));
-    expect(() => loadManifest(site)).toThrow(/Unsupported data schema version: 2\.0\.0/);
+    expect(() => loadManifest(site)).toThrow(/Unsupported data schema version: 1\.0\.0/);
   });
 
   it('reads optional build-info and resolves the site dir from explicit arg or env', () => {
     const site = makeSite();
     fs.writeFileSync(
       path.join(site, 'build-info.json'),
-      JSON.stringify({ schema_version: '1.0.0', template_version: '1.0.0', generated_at: '2000-01-01T00:00:00+08:00' }),
+      JSON.stringify({ schema_version: '2.0.0', template_version: '2.0.0', generated_at: '2000-01-01T00:00:00+08:00' }),
     );
-    expect(loadBuildInfo(site)?.template_version).toBe('1.0.0');
+    expect(loadBuildInfo(site)?.template_version).toBe('2.0.0');
     expect(getSiteDir(site)).toBe(path.resolve(site));
     const previous = process.env.ATLAS_SITE_DIR;
     process.env.ATLAS_SITE_DIR = site;

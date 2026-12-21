@@ -147,7 +147,6 @@
             {/if}
             <div class="mt-auto flex flex-wrap gap-1.5 pt-2">
               <span class="atlas-chip">{t(locale, 'home.cardImages', { count: card.image_count })}</span>
-              <span class="atlas-chip">✓ {t(locale, 'home.cardWorkflow', { count: card.workflow_image_count })}</span>
             </div>
             <div class="flex items-center justify-between pt-1 text-xs">
               <a

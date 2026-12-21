@@ -11,7 +11,6 @@ from comfyui_column_atlas.config.models import AppConfig
 class ResolvedPaths:
     output_dir: Path
     media_dir: Path
-    state_dir: Path
     cache_dir: Path
     originals_dir: Path
     logs_dir: Path
@@ -30,7 +29,6 @@ def resolve_paths(config: AppConfig) -> ResolvedPaths:
     return ResolvedPaths(
         output_dir=Path(p.output_dir),
         media_dir=Path(p.media_dir),
-        state_dir=Path(p.state_dir),
         cache_dir=Path(p.cache_dir),
         originals_dir=Path(p.originals_dir),
         logs_dir=Path(p.logs_dir),
@@ -45,7 +43,6 @@ def ensure_dirs(paths: ResolvedPaths, *, dry_run: bool = False) -> None:
         paths.media_dir,
         paths.thumb_dir,
         paths.preview_dir,
-        paths.state_dir,
         paths.cache_dir,
         paths.originals_dir,
         paths.logs_dir,

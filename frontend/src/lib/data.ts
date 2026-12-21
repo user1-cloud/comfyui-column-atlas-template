@@ -7,11 +7,10 @@ import type {
   BuildInfo,
   Manifest,
   ModelsIndexFile,
-  Report,
   SearchFile,
 } from '@/types/data';
 
-/** Build-time helpers: read the generated public data bundle from disk. */
+/** Build-time helpers: read the published site data bundle from disk. */
 export function getSiteDir(explicit?: string): string {
   if (explicit) return path.resolve(explicit);
   if (process.env.ATLAS_SITE_DIR) return path.resolve(process.env.ATLAS_SITE_DIR);
@@ -34,7 +33,7 @@ function requireFile(siteDir: string, rel: string): string {
 export function loadManifest(siteDir: string): Manifest {
   const manifest = readJsonFile<Manifest>(requireFile(siteDir, 'data/manifest.json'));
   const major = String(manifest.schema_version || '').split('.')[0];
-  if (major !== '1') {
+  if (major !== '2') {
     throw new Error(`Unsupported data schema version: ${manifest.schema_version}`);
   }
   return manifest;
@@ -50,10 +49,6 @@ export function loadArticlesIndex(siteDir: string): ArticlesIndexFile {
 
 export function loadModelsIndex(siteDir: string): ModelsIndexFile {
   return readJsonFile<ModelsIndexFile>(requireFile(siteDir, 'data/models.index.json'));
-}
-
-export function loadReport(siteDir: string): Report {
-  return readJsonFile<Report>(requireFile(siteDir, 'data/report.json'));
 }
 
 export function loadBuildInfo(siteDir: string): BuildInfo | null {

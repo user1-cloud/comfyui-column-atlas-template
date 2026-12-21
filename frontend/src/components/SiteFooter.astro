@@ -20,7 +20,7 @@ const t = getMessages(locale);
     </div>
     <div class="space-y-2 md:text-right">
       <p>
-        <a href={localizedUrl(locale, defaultLocale, 'about/#report')}>{t['footer.dataSource']}</a>
+        <a href={localizedUrl(locale, defaultLocale, 'about/')}>{t['nav.about']}</a>
       </p>
       {templateVersion && <p class="text-xs text-slate-500">{t['footer.template'].replace('{version}', templateVersion)}</p>}
     </div>

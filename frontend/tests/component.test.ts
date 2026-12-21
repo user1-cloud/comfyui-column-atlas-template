@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/svelte';
 import PromptDisclosure from '@/islands/PromptDisclosure.svelte';
 import Lightbox from '@/islands/Lightbox.svelte';
 import CopyButton from '@/islands/CopyButton.svelte';
+import ImageGallery from '@/islands/ImageGallery.svelte';
 import type { ImageEntry } from '@/types/data';
 
 function makeImage(imageId: string, ordinal: number): ImageEntry {
@@ -12,8 +13,6 @@ function makeImage(imageId: string, ordinal: number): ImageEntry {
     original_url: `https://example.invalid/${imageId}.png`,
     width: 640,
     height: 480,
-    has_workflow: true,
-    parse_status: 'ok',
     derivatives: {
       thumbnail: { path: `media/thumb/${imageId}.webp`, width: 320, height: 240 },
       preview: { path: `media/preview/${imageId}.webp`, width: 640, height: 480 },
@@ -68,6 +67,19 @@ describe('CopyButton', () => {
     await fireEvent.click(button);
     expect(writeText).toHaveBeenCalledWith('keep   exact\nnewlines');
     expect(await screen.findByText('Copied')).toBeTruthy();
+  });
+});
+
+describe('ImageGallery', () => {
+  it('renders neutral empty hints without any parse status wording', () => {
+    const images = [makeImage('img_a', 0)];
+    const { container } = render(ImageGallery, {
+      props: { locale: 'zh-CN', defaultLocale: 'zh-CN', title: 'Synthetic Column', images, models: {} },
+    });
+    expect(container.textContent).toContain('暂无提示词');
+    expect(container.textContent).toContain('暂无 LoRA');
+    expect(container.textContent).toContain('暂无基础模型');
+    expect(container.textContent).not.toMatch(/解析|失败|未检测|状态|工作流/);
   });
 });
 

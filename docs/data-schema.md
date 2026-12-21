@@ -1,128 +1,123 @@
-# 公开数据 Schema（v1）
+# 数据库与公开数据 Schema（v2）
 
-公开数据位于站点仓库的 `data/` 目录，由 `atlas update` 生成、`atlas validate` 校验。所有文件都带 `schema_version: "1.0.0"`；主版本必须为 `1`，前端加载 `manifest.json` 时会校验并在不兼容时让构建失败。
-
-机器可读的 JSON Schema 位于模板仓库 `schemas/v1/`，可重新导出：
+`data/` 目录同时是**网页数据库**和前端读取的数据源。所有文件 `schema_version: "2.0.0"`；前端加载 `manifest.json` 时会校验主版本为 `2`。机器可读 JSON Schema 位于 `schemas/v2/`：
 
 ```bash
-atlas export-schemas --out schemas/v1
+atlas export-schemas --out schemas/v2
 ```
-
-导出文件：`manifest.schema.json`、`authors.schema.json`、`article-index.schema.json`、`article-detail.schema.json`、`models-index.schema.json`、`search.schema.json`、`report.schema.json`、`build-info.schema.json`。
 
 ## 文件布局
 
-| 文件 | 说明 |
-| --- | --- |
-| `data/manifest.json` | 站点元信息、统计摘要、语言列表、各文件相对路径清单 |
-| `data/authors.json` | 作者列表：`uid`、`name`、`profile_url`、`avatar_url` |
-| `data/articles.index.json` | 已发布专栏摘要数组（用于首页、构建期静态路由与卡片） |
-| `data/articles/<uid>/<article_id>.json` | 单篇专栏完整公开详情（全部正文图及其解析结果） |
-| `data/models.index.json` | 模型总表：模型级记录 + 逐条 `usages` 反查 |
-| `data/search/<locale>.json` | 构建期生成/前端加载的本地搜索索引文档 |
-| `data/report.json` | 本次更新的完整性报告（状态、计数、问题列表） |
-| `build-info.json`（站点根） | 构建时写入的模板版本与生成时间，由前端可选读取 |
+| 文件 | 归属 | 说明 |
+| --- | --- | --- |
+| `data/articles/<uid>/<article_id>.json` | **数据库（真源，可手改）** | 单个专栏完整记录：标题、作者、时间、原文链接、全部正文图片及其提示词/LoRA/基础模型/预览图信息 |
+| `data/authors.json` | **数据库（真源，可手改）** | 作者表：`uid`、`name`、`profile_url`、`avatar_url` |
+| `data/articles.index.json` | 派生（`atlas publish`） | 专栏摘要数组：首页卡片与构建期路由 |
+| `data/models.index.json` | 派生（`atlas publish`） | 模型总表：从各专栏 `lora_usages` 聚合出的模型记录与 `usages` 反查 |
+| `data/search/<locale>.json` | 派生（`atlas publish`） | 浏览器端搜索索引文档 |
+| `data/manifest.json` | 派生（`atlas publish`） | 站点元信息、计数、文件清单 |
+| `public/media/{thumb,preview}/<image_id>.webp` | 派生（`atlas publish`） | 剥离元数据的 WebP 缩略图/预览图 |
+| `build-info.json`（站点根） | 派生 | 模板版本与发布时间（不进入 `data/` 核心数据） |
 
-`manifest.files.search` 是 `locale -> 相对 data/ 的路径` 映射（如 `"zh-CN": "search/zh-CN.json"`）；`manifest.files.article_files` 列出全部详情文件相对 `data/` 的路径。
-
-## 排序规则
-
-- 专栏按发布时间降序（最新在前；无发布时间时排在后面），同一时间按数字 ID、再按作者 UID 降序，不使用 UID 分组。
-- 图片按正文出现顺序编号，`ordinal` 从 `0` 开始；`workflow_image_count` 为含有效工作流的图片数。
-- 模型按规范化标记名、`model_key` 排序；使用记录按作者、专栏、图片序号等确定性顺序排列。
+`atlas publish` 不会生成 `report.json`，数据库中也不存在任何解析状态、错误、警告或“未检测/未检查”字段。
 
 ## 核心对象
 
-### Manifest
+### 专栏记录 `ArticleDetail`
 
 ```json
 {
-  "schema_version": "1.0.0",
-  "generated_at": "2026-01-01T00:00:00+08:00",
-  "site": {
-    "default_locale": "zh-CN",
-    "locales": ["zh-CN", "en"],
-    "base": "/",
-    "title": "My ComfyUI Atlas",
-    "description": ""
-  },
-  "counts": {
-    "articles_published": 2,
-    "articles_excluded_without_workflow": 1,
-    "images_total": 4,
-    "images_failed": 0,
-    "models_total": 3,
-    "models_not_checked": 3
-  },
+  "schema_version": "2.0.0",
+  "article_id": "1000001",
+  "author_uid": "900000000001",
+  "title": "Synthetic Column",
+  "url": "https://www.bilibili.com/read/cv1000001",
+  "published_at": "2000-01-01T00:00:00+08:00",
+  "updated_at": null,
+  "cover_image_id": "img_001",
+  "image_count": 1,
+  "images": [
+    {
+      "image_id": "img_001",
+      "ordinal": 0,
+      "original_url": "https://example.invalid/image.png",
+      "width": 1024,
+      "height": 1024,
+      "derivatives": {
+        "thumbnail": { "path": "media/thumb/img_001.webp", "width": 360, "height": 360 },
+        "preview": { "path": "media/preview/img_001.webp", "width": 1024, "height": 1024 }
+      },
+      "prompt_entries": [
+        { "role": "positive", "text": "synthetic prompt", "source_node_id": "10" },
+        { "role": "negative", "text": "", "source_node_id": "11" }
+      ],
+      "lora_usages": [
+        {
+          "model_key": "lora_sha256_<64-hex>",
+          "marker": "synthetic-lora",
+          "filename": "synthetic-lora.safetensors",
+          "sha256": "<64-hex>",
+          "enabled": true,
+          "stack_order": 0,
+          "strength_model": 0.8,
+          "strength_clip": 0.8,
+          "source_node_id": "20"
+        }
+      ],
+      "base_models": [
+        { "kind": "checkpoint", "name": "synthetic-checkpoint.safetensors" }
+      ]
+    }
+  ]
+}
+```
+
+说明：
+
+- **没有解析状态字段**：一张图没有可解析元数据时，`prompt_entries`、`lora_usages`、`base_models` 就是空数组 `[]`，`derivatives` 可以为 `null`。
+- LoRA 用量自带模型信息：`model_key`（有本地哈希时为 `lora_sha256_<64位>`，否则 `lora_name_<规范化标记名>`）、`marker`、`filename`（仅文件名，可空）、`sha256`（可空）；权重保留 `strength_model` 与 `strength_clip`，被 bypass/静音的节点不进入启用列表。
+- 手工编辑时只需遵守字段名；缺少的数组字段会被当作空数组对待（`atlas publish` 会规范化写回）。
+- `cover_image_id` 决定卡片封面；为空时取第一张图。
+
+### 作者 `Author`
+
+`uid`、`name`、`profile_url`、`avatar_url`（可空）。`atlas publish` 会为缺少作者记录的 UID 自动补一条 `UID <uid>` 占位记录。
+
+### 专栏摘要 `ArticleSummary`（articles.index.json）
+
+`article_id`、`author_uid`、`title`、`url`、`published_at`、`updated_at`、`cover_image_id`、`image_count`、`thumbnail`、`preview`。按发布时间降序（最新在前），同一时间按数字 ID、作者 UID 降序。
+
+### 模型总表 `ModelRecord`（models.index.json）
+
+- `model_key`、`kind`（`lora`）、`marker`、`filename`（可空）、`sha256`（可空）。
+- `usages[]`：`author_uid`、`article_id`、`image_id`、`stack_order`、`strength_model`、`strength_clip`、`source_node_id`。
+- 没有 `local_status` 字段；页面只展示已知的文件名/哈希，并用 `marker` 推算 CivitAI 搜索链接（附免责声明），不做在线匹配。
+- 模型排序：`marker` 小写字典序、`model_key`。
+
+### 搜索索引 `SearchFile`
+
+`locale` + `documents[]`：`id`（`uid:article_id`）、`title`、`author`、`text`（标题/作者/模型标记/底模/提示词摘要）、`models`、`author_uid`、`article_id`、`published_at`、`thumbnail_path`。
+
+### 清单 `Manifest`
+
+```json
+{
+  "schema_version": "2.0.0",
+  "site": { "default_locale": "zh-CN", "locales": ["zh-CN", "en"], "base": "/", "title": "...", "description": "..." },
+  "counts": { "articles": 2, "images": 3, "models": 2, "authors": 1 },
   "files": {
+    "authors": "authors.json",
+    "articles_index": "articles.index.json",
+    "models_index": "models.index.json",
     "search": { "zh-CN": "search/zh-CN.json", "en": "search/en.json" },
     "article_files": ["articles/900000000001/1000001.json"]
   }
 }
 ```
 
-### 专栏详情 `ArticleDetail`
-
-- 顶层：`schema_version`、`article_id`、`author_uid`、`author_name`、`title`、`url`、`published_at`、`updated_at`、`cover_image_id`、`workflow_image_count`、`image_count`、`images`。
-- 每张图片 `images[]`：
-  - `image_id`：`img_<sha256 前 12 位>`；`ordinal`；`original_url`（本地归档中记录的原始来源图链接，可空）；`width`/`height`（可为 `null`）。
-  - `has_workflow`、`parse_status`：`ok`、`no_workflow`、`no_prompt_entries`、`malformed_json`、`corrupt`、`unsupported`。
-  - `derivatives`：`{ "thumbnail": {path,width,height}, "preview": {path,width,height} }` 或 `null`。`path` 形如 `media/thumb/<image_id>.webp`、`media/preview/<image_id>.webp`，实际文件在站点 `public/media/...`。
-  - `prompt_entries[]`：`role`（`positive`/`negative`/其他）、`text`、`source_node_id`。只有 `has_workflow` 为真时才可能非空；没有工作流时为空数组，不伪造提示词。
-  - `lora_usages[]`：`model_key`、`enabled`、`stack_order`、`strength_model`、`strength_clip`、`source_node_id`。
-  - `base_models[]`：`kind`、`name`。
-- 只有至少一张图片含有效 `prompt` 工作流的专栏会进入公开数据；进入后展示其全部正文图片，无工作流图片也会保留并明确标记。
-
-### 专栏摘要 `ArticleSummary`
-
-用于 `articles.index.json`：`article_id`、`author_uid`、`title`、`url`、`published_at`、`updated_at`、`cover_image_id`、`workflow_image_count`、`image_count`、`thumbnail`、`preview`。`thumbnail`/`preview` 是封面图的衍生图信息或 `null`。
-
-### 模型总表 `ModelRecord`
-
-- `model_key`：匹配到哈希时为 `lora_sha256_<64位>`，否则 `lora_name_<规范化标记>`。
-- `marker`：提示词/节点中出现的 LoRA 标记名；`local_filename`、`sha256` 可空。
-- `local_status`：`present` | `missing` | `not_checked`。`not_checked` 表示尚未在提供 ComfyUI/LoRA 目录的机器上扫描过，不代表缺失。
-- 数据文件不保存任何在线 C 站匹配结果；页面上的 C 站搜索链接由前端按 `marker` 推算并附免责声明。
-- `usages[]`：每条包含 `author_uid`、`article_id`、`image_id`、`strength_model`、`strength_clip`；前端反查时关联作者名、专栏标题与图片序号。
-
-### 搜索索引 `SearchFile`
-
-```json
-{
-  "schema_version": "1.0.0",
-  "locale": "zh-CN",
-  "documents": [
-    {
-      "id": "900000000001:1000001",
-      "title": "示例专栏",
-      "author": "示例作者",
-      "text": "标题 作者 模型标记 底模 提示词摘要",
-      "models": ["film-grain-xl"],
-      "author_uid": "900000000001",
-      "article_id": "1000001",
-      "published_at": "2000-01-01T00:00:00+08:00",
-      "thumbnail_path": "media/thumb/img_xxx.webp"
-    }
-  ]
-}
-```
-
-前端使用 MiniSearch 在浏览器端对 `title`、`author`、`text`、`models` 建立索引；搜索索引文件随 `dist/data/` 一起发布。
-
-### 完整性报告 `Report`
-
-- `status`：`complete` | `partial` | `degraded` | `failed`。
-- `counts`：与 `manifest.counts` 相同。
-- `issues[]`：`scope`、`code`、`message`、`entity`、`retryable` 等；只包含脱敏后的错误码与说明，不包含凭证、绝对路径或堆栈。
-
 ## 隐私不变量
 
-- 不保存原始 `prompt`/`workflow` JSON 全量，只保存解析后的提示词文本、LoRA 用量、栈顺序与底模名。
+- 不保存原始 `prompt`/`workflow` JSON 全量；只保存解析后的提示词文本、LoRA 用量、栈顺序与底模名。
 - 不包含本地绝对路径、凭证、Token、维护者身份或异常堆栈。
-- 图片只发布重新编码并剥离元数据的 WebP 派生图；`original_url` 仅保留本地归档中记录的原始来源外链，不托管原图文件。
-- `atlas validate` 会校验 Schema、内部引用（如 `usage.model_key`、`cover_image_id`、文章文件列表）、`media/` 引用存在性与路径安全。
-
-## 版本升级策略
-
-- 同一主版本 `1.x` 内只做向后兼容的可选字段追加；前端与校验器按主版本判断兼容性。
-- 破坏性字段变更必须提升主版本并同步导出新的 `schemas/v2/`，同时更新前端加载器与迁移说明。
+- `original_url` 只是来源外链；原图只保存在本地忽略目录 `.originals/`，站点仅发布剥离元数据的 WebP 派生图。
+- `atlas validate` 校验 Schema、引用完整性（`model_key`、`cover_image_id`、文件列表）与 `media/` 引用存在性；`atlas publish` 在写入前执行校验与隐私扫描。

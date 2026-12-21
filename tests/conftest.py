@@ -6,21 +6,9 @@ import sys
 from pathlib import Path
 from typing import Any
 
-import pytest
 from PIL import Image, PngImagePlugin
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-
-from comfyui_column_atlas.config.models import AppConfig  # noqa: E402
-from comfyui_column_atlas.config.paths import resolve_paths  # noqa: E402
-from comfyui_column_atlas.pipeline.update import AtlasPipeline, UpdateOptions  # noqa: E402
-from comfyui_column_atlas.sources.base import (  # noqa: E402
-    ColumnSummary,
-    ListResult,
-    SourceColumn,
-    SourceError,
-    SourceImage,
-)
 
 FAKE_ENV = {
     "USERNAME": "synthetic-user",
@@ -117,7 +105,6 @@ def make_comfy_prompt(
                 "clip": ["2", 0],
             },
         }
-    # text encoders use the final clip after LoRA stacking
     nodes["10"]["inputs"]["clip"] = clip_ref
     nodes["11"]["inputs"]["clip"] = clip_ref
     sampler_positive: list[Any] = ["10", 0]
@@ -206,96 +193,6 @@ def make_png(
     return data
 
 
-def make_column(
-    uid: str,
-    article_id: str,
-    title: str,
-    image_urls: list[str],
-    *,
-    author_name: str = "Synthetic Author",
-    published_at: str = "2000-01-01T00:00:00+08:00",
-    updated_at: str | None = None,
-    fingerprint: str | None = None,
-    summary: str = "Synthetic summary",
-) -> tuple[ColumnSummary, SourceColumn]:
-    fp = fingerprint if fingerprint is not None else f"fp-{article_id}-{len(image_urls)}"
-    cs = ColumnSummary(
-        author_uid=uid,
-        article_id=article_id,
-        title=title,
-        url=f"https://www.bilibili.com/read/cv{article_id}",
-        published_at=published_at,
-        updated_at=updated_at,
-        summary=summary,
-        cover_url=image_urls[0] if image_urls else None,
-        fingerprint=fp,
-        author_name=author_name,
-    )
-    col = SourceColumn(
-        author_uid=uid,
-        author_name=author_name,
-        article_id=article_id,
-        title=title,
-        url=cs.url,
-        published_at=published_at,
-        updated_at=updated_at,
-        cover_url=cs.cover_url,
-        images=[SourceImage(url=u, ordinal=i) for i, u in enumerate(image_urls)],
-        source_fingerprint=f"src-{article_id}-{len(image_urls)}",
-        summary=summary,
-    )
-    return cs, col
-
-
-class FakeSource:
-    version = "bilibili-test-1"
-
-    def __init__(self) -> None:
-        self.lists: dict[str, list[ColumnSummary]] = {}
-        self.columns: dict[tuple[str, str], SourceColumn] = {}
-        self.images: dict[str, bytes] = {}
-        self.fail_list: set[str] = set()
-        self.fail_detail: set[tuple[str, str]] = set()
-        self.fail_images: set[str] = set()
-        self.list_calls: list[str] = []
-        self.detail_calls: list[tuple[str, str]] = []
-        self.image_calls: list[str] = []
-
-    def add_column(self, cs: ColumnSummary, col: SourceColumn, images: list[bytes] | None = None):
-        self.lists.setdefault(cs.author_uid, []).append(cs)
-        self.columns[(cs.author_uid, cs.article_id)] = col
-        if images:
-            for src, data in zip(col.images, images, strict=False):
-                self.images[src.url] = data
-
-    def list_columns(self, uid: str) -> ListResult:
-        self.list_calls.append(uid)
-        if uid in self.fail_list:
-            raise SourceError("SOURCE_FORBIDDEN", retryable=False)
-        return ListResult(uid=uid, items=list(self.lists.get(uid, [])), from_cache=False)
-
-    def fetch_column(
-        self, uid: str, article_id: str, summary: ColumnSummary | None = None
-    ) -> SourceColumn:
-        self.detail_calls.append((uid, article_id))
-        if (uid, article_id) in self.fail_detail:
-            raise SourceError("SOURCE_TIMEOUT", retryable=True)
-        if (uid, article_id) not in self.columns:
-            raise SourceError("SOURCE_NOT_FOUND", retryable=False)
-        return self.columns[(uid, article_id)]
-
-    def fetch_image(self, url: str) -> bytes:
-        self.image_calls.append(url)
-        if url in self.fail_images or url not in self.images:
-            raise SourceError("IMAGE_HTTP_ERROR", retryable=True)
-        return self.images[url]
-
-
-@pytest.fixture
-def fake_env() -> dict[str, str]:
-    return dict(FAKE_ENV)
-
-
 def write_site_config(
     site_dir: Path,
     *,
@@ -303,10 +200,10 @@ def write_site_config(
     lora_dirs: list[Path] | None = None,
     forbidden: list[str] | None = None,
     extra_models: dict[str, Any] | None = None,
-) -> AppConfig:
+):
     site_dir.mkdir(parents=True, exist_ok=True)
     cfg: dict[str, Any] = {
-        "schema_version": "1.0.0",
+        "schema_version": "2.0.0",
         "sources": {
             "bilibili": {
                 "uids": uids if uids is not None else ["900000000001"],
@@ -317,7 +214,6 @@ def write_site_config(
         "paths": {
             "output_dir": "./data",
             "media_dir": "./public/media",
-            "state_dir": "./state",
             "cache_dir": "./.cache",
             "originals_dir": "./.originals",
             "logs_dir": "./logs",
@@ -336,7 +232,6 @@ def write_site_config(
             "description": "Synthetic test site",
         },
         "privacy": {"forbidden_strings": forbidden or []},
-        "update": {"strict_mode": False},
     }
     if extra_models:
         cfg["models"].update(extra_models)
@@ -350,39 +245,56 @@ def write_site_config(
     return load_config(site_dir / "atlas.yaml", env=FAKE_ENV).config
 
 
-@pytest.fixture
-def site_builder(tmp_path: Path):
-    def _build(
-        *,
-        uids: list[str] | None = None,
-        lora_dirs: list[Path] | None = None,
-        forbidden: list[str] | None = None,
-    ) -> tuple[Path, AppConfig, FakeSource]:
-        site = tmp_path / "site"
-        cfg = write_site_config(site, uids=uids, lora_dirs=lora_dirs, forbidden=forbidden)
-        return site, cfg, FakeSource()
-
-    return _build
-
-
-def run_pipeline(
-    site: Path,
-    cfg: AppConfig,
-    source: FakeSource,
+def make_archive(
+    tmp_path: Path,
     *,
-    offline: bool = False,
-    skip_fetch: bool = False,
-    dry_run: bool = False,
-    force: set[str] | None = None,
-):
-    paths = resolve_paths(cfg)
-    pipe = AtlasPipeline(
-        config=cfg,
-        paths=paths,
-        site_dir=site,
-        source=source,
-        env=FAKE_ENV,
+    uid: str = "900000000001",
+    author_name: str = "Synthetic Author",
+    articles: list[dict[str, Any]],
+) -> Path:
+    """Build a minimal local archive (清单.json + folders) for collector tests."""
+    root = tmp_path / "archive"
+    root.mkdir(parents=True, exist_ok=True)
+    manifest: dict[str, Any] = {
+        "up": {"mid": uid, "name": author_name},
+        "articles": [],
+        "images": [],
+    }
+    for index, art in enumerate(articles, start=1):
+        cvid = art["cvid"]
+        folder = f"{index:02d}_{art['title'].replace(' ', '_')}"
+        (root / folder).mkdir(parents=True, exist_ok=True)
+        manifest["articles"].append(
+            {
+                "seq": index,
+                "cvid": cvid,
+                "title": art["title"],
+                "folder": folder,
+                "publish_time": art.get("publish_time", "2000-01-01 00:00:00"),
+                "url": f"https://www.bilibili.com/read/cv{cvid}",
+            }
+        )
+        for img_index, (filename, data) in enumerate(art.get("images", []), start=1):
+            (root / folder / filename).write_bytes(data)
+            manifest["images"].append(
+                {
+                    "seq": index,
+                    "cvid": cvid,
+                    "folder": folder,
+                    "kind": "正文图",
+                    "index": img_index,
+                    "filename": filename,
+                    "url": art.get("image_urls", [])[img_index - 1]
+                    if art.get("image_urls")
+                    else f"https://example.invalid/{cvid}/{img_index}.png",
+                    "width": art.get("widths", [None] * len(art.get("images", [])))[img_index - 1],
+                    "height": art.get("heights", [None] * len(art.get("images", [])))[
+                        img_index - 1
+                    ],
+                    "download_ok": True,
+                }
+            )
+    (root / "清单.json").write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8"
     )
-    return pipe.run_update(
-        UpdateOptions(offline=offline, skip_fetch=skip_fetch, dry_run=dry_run, force=force or set())
-    )
+    return root

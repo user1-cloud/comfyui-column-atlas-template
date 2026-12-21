@@ -34,8 +34,8 @@ jobs:
           uv build
           git archive --format=tar.gz --prefix="comfyui-column-atlas-template-${GITHUB_REF_NAME}/" \
             -o "dist/comfyui-column-atlas-source-${GITHUB_REF_NAME}.tar.gz" HEAD
-      - name: Export JSON Schema v1
-        run: atlas export-schemas --out schemas/v1
+      - name: Export JSON Schema v2
+        run: atlas export-schemas --out schemas/v2
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
@@ -43,4 +43,4 @@ jobs:
           files: |
             dist/*.whl
             dist/*.tar.gz
-            schemas/v1/*.json
+            schemas/v2/*.json

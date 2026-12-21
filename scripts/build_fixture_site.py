@@ -29,16 +29,13 @@ SRC_DIR = REPO_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
+from comfyui_column_atlas.collector import CollectedImage, upsert_column  # noqa: E402
 from comfyui_column_atlas.config.loader import load_config  # noqa: E402
 from comfyui_column_atlas.config.paths import resolve_paths  # noqa: E402
-from comfyui_column_atlas.pipeline.update import AtlasPipeline, UpdateOptions  # noqa: E402
-from comfyui_column_atlas.sources.base import (  # noqa: E402
-    ColumnSummary,
-    ListResult,
-    SourceColumn,
-    SourceError,
-    SourceImage,
-)
+from comfyui_column_atlas.parser import fill_column  # noqa: E402
+from comfyui_column_atlas.site.publish import PublishOptions, publish_site  # noqa: E402
+from comfyui_column_atlas.site.store import ColumnStore  # noqa: E402
+from comfyui_column_atlas.storage import OriginalStore  # noqa: E402
 
 UID_A = "900000000001"
 UID_B = "900000000002"
@@ -129,76 +126,7 @@ def _make_png(
     return buf.getvalue()
 
 
-class FixtureSource:
-    version = "bilibili-fixture-1"
-
-    def __init__(self) -> None:
-        self.lists: dict[str, list[ColumnSummary]] = {}
-        self.columns: dict[tuple[str, str], SourceColumn] = {}
-        self.images: dict[str, bytes] = {}
-
-    def add(
-        self,
-        *,
-        uid: str,
-        author_name: str,
-        article_id: str,
-        title: str,
-        published_at: str,
-        summary: str,
-        image_urls: list[str],
-        image_bytes: list[bytes],
-    ) -> None:
-        cs = ColumnSummary(
-            author_uid=uid,
-            article_id=article_id,
-            title=title,
-            url=f"https://www.bilibili.com/read/cv{article_id}",
-            published_at=published_at,
-            updated_at=None,
-            summary=summary,
-            cover_url=image_urls[0],
-            fingerprint=f"fixture-list-{article_id}",
-            author_name=author_name,
-        )
-        col = SourceColumn(
-            author_uid=uid,
-            author_name=author_name,
-            article_id=article_id,
-            title=title,
-            url=cs.url,
-            published_at=published_at,
-            updated_at=None,
-            cover_url=image_urls[0],
-            images=[SourceImage(url=url, ordinal=i) for i, url in enumerate(image_urls)],
-            source_fingerprint=f"fixture-source-{article_id}",
-            summary=summary,
-        )
-        self.lists.setdefault(uid, []).append(cs)
-        self.columns[(uid, article_id)] = col
-        for url, data in zip(image_urls, image_bytes, strict=True):
-            self.images[url] = data
-
-    def list_columns(self, uid: str) -> ListResult:
-        return ListResult(uid=uid, items=list(self.lists.get(uid, [])), from_cache=False)
-
-    def fetch_column(
-        self, uid: str, article_id: str, summary: ColumnSummary | None = None
-    ) -> SourceColumn:
-        column = self.columns.get((uid, article_id))
-        if column is None:
-            raise SourceError("SOURCE_NOT_FOUND", retryable=False)
-        return column
-
-    def fetch_image(self, url: str) -> bytes:
-        data = self.images.get(url)
-        if data is None:
-            raise SourceError("IMAGE_HTTP_ERROR", retryable=True)
-        return data
-
-
-def _build_source() -> FixtureSource:
-    source = FixtureSource()
+def _fixture_columns() -> list[dict[str, Any]]:
     film_prompt = _make_comfy_prompt(
         positive="cinematic city street at night, 35mm film grain, neon reflections, wet asphalt, medium shot",
         negative="low quality, blurry, watermark",
@@ -208,63 +136,82 @@ def _build_source() -> FixtureSource:
         positive="portrait of a synthetic traveler, soft window light, 85mm lens, detailed background",
         loras=[("film-grain-xl.safetensors", 0.5, 0.5), ("unlisted-style.safetensors", 1.0, 1.0)],
     )
-    source.add(
-        uid=UID_A,
-        author_name=AUTHOR_A,
-        article_id="1000001",
-        title="示例专栏：城市夜景与胶片质感",
-        published_at="2000-01-01T00:00:00+08:00",
-        summary="演示用专栏：两张带 ComfyUI 工作流的图片。",
-        image_urls=[
-            "https://example.invalid/fixture/city-night.png",
-            "https://example.invalid/fixture/traveler.png",
-        ],
-        image_bytes=[
-            _make_png(width=960, height=640, color=(28, 42, 88), prompt=film_prompt),
-            _make_png(width=720, height=960, color=(156, 120, 96), prompt=layered_prompt),
-        ],
-    )
-    source.add(
-        uid=UID_B,
-        author_name=AUTHOR_B,
-        article_id="1000002",
-        title="示例专栏：LoRA 叠层与权重对比",
-        published_at="2000-01-02T00:00:00+08:00",
-        summary="演示用专栏：含工作流图片与纯展示图片。",
-        image_urls=[
-            "https://example.invalid/fixture/abstract-b.png",
-            "https://example.invalid/fixture/plain-photo.png",
-        ],
-        image_bytes=[
-            _make_png(
-                width=800,
-                height=600,
-                color=(74, 132, 104),
-                prompt=_make_comfy_prompt(
-                    positive="abstract layered shapes, studio lighting, test chart",
-                    loras=[("film-grain-xl.safetensors", 1.0, 1.0)],
-                    checkpoint="synthetic-sdxl-base.safetensors",
-                ),
-            ),
-            _make_png(width=600, height=400, color=(190, 160, 90)),
-        ],
-    )
-    source.add(
-        uid=UID_B,
-        author_name=AUTHOR_B,
-        article_id="1000003",
-        title="示例专栏：仅含展示图（无工作流）",
-        published_at="2000-01-03T00:00:00+08:00",
-        summary="演示用专栏：没有任何工作流元数据，公开数据中应被排除。",
-        image_urls=["https://example.invalid/fixture/excluded.png"],
-        image_bytes=[_make_png(width=640, height=480, color=(120, 120, 140))],
-    )
-    return source
+    return [
+        {
+            "uid": UID_A,
+            "author_name": AUTHOR_A,
+            "article_id": "1000001",
+            "title": "示例专栏：城市夜景与胶片质感",
+            "published_at": "2000-01-01T00:00:00+08:00",
+            "images": [
+                {
+                    "url": "https://example.invalid/fixture/city-night.png",
+                    "width": 960,
+                    "height": 640,
+                    "data": _make_png(
+                        width=960, height=640, color=(28, 42, 88), prompt=film_prompt
+                    ),
+                },
+                {
+                    "url": "https://example.invalid/fixture/traveler.png",
+                    "width": 720,
+                    "height": 960,
+                    "data": _make_png(
+                        width=720, height=960, color=(156, 120, 96), prompt=layered_prompt
+                    ),
+                },
+            ],
+        },
+        {
+            "uid": UID_B,
+            "author_name": AUTHOR_B,
+            "article_id": "1000002",
+            "title": "示例专栏：LoRA 叠层与权重对比",
+            "published_at": "2000-01-02T00:00:00+08:00",
+            "images": [
+                {
+                    "url": "https://example.invalid/fixture/abstract-b.png",
+                    "width": 800,
+                    "height": 600,
+                    "data": _make_png(
+                        width=800,
+                        height=600,
+                        color=(74, 132, 104),
+                        prompt=_make_comfy_prompt(
+                            positive="abstract layered shapes, studio lighting, test chart",
+                            loras=[("film-grain-xl.safetensors", 1.0, 1.0)],
+                        ),
+                    ),
+                },
+                {
+                    "url": "https://example.invalid/fixture/plain-photo.png",
+                    "width": 600,
+                    "height": 400,
+                    "data": _make_png(width=600, height=400, color=(190, 160, 90)),
+                },
+            ],
+        },
+        {
+            "uid": UID_B,
+            "author_name": AUTHOR_B,
+            "article_id": "1000003",
+            "title": "示例专栏：仅含展示图",
+            "published_at": "2000-01-03T00:00:00+08:00",
+            "images": [
+                {
+                    "url": "https://example.invalid/fixture/plain-only.png",
+                    "width": 640,
+                    "height": 480,
+                    "data": _make_png(width=640, height=480, color=(120, 120, 140)),
+                }
+            ],
+        },
+    ]
 
 
 def _fixture_config(site: Path, *, title: str) -> None:
     site_cfg = {
-        "schema_version": "1.0.0",
+        "schema_version": "2.0.0",
         "site": {
             "default_locale": "zh-CN",
             "locales": ["zh-CN", "en"],
@@ -279,30 +226,25 @@ def _fixture_config(site: Path, *, title: str) -> None:
         newline="\n",
     )
     atlas_cfg = {
-        "schema_version": "1.0.0",
+        "schema_version": "2.0.0",
         "sources": {"bilibili": {"uids": [UID_A, UID_B], "request_interval_ms": 0}},
         "paths": {
             "output_dir": "./data",
             "media_dir": "./public/media",
-            "state_dir": "./state",
             "cache_dir": "./.cache",
             "originals_dir": "./.originals",
             "logs_dir": "./logs",
         },
-        "models": {
-            "comfyui_root": None,
-            "lora_dirs": [],
-        },
+        "models": {"comfyui_root": None, "lora_dirs": []},
         "media": {"thumbnail_max_width": 360, "preview_max_width": 1440, "webp_quality": 82},
         "privacy": {"forbidden_strings": []},
-        "update": {"strict_mode": False},
     }
     (site / "atlas.yaml").write_text(
         yaml.safe_dump(atlas_cfg, allow_unicode=True, sort_keys=False),
         encoding="utf-8",
         newline="\n",
     )
-    lock = {"repository": "owner/comfyui-column-atlas-template", "ref": "v1.0.0"}
+    lock = {"repository": "owner/comfyui-column-atlas-template", "ref": "v2.0.0"}
     (site / "template.lock.json").write_text(
         json.dumps(lock, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
@@ -352,24 +294,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument(
-        "--out",
-        type=Path,
-        default=Path(".fixture-site"),
-        help="Fixture site directory to (re)create.",
-    )
-    parser.add_argument(
-        "--into",
-        type=Path,
-        default=None,
-        help="Existing site repository directory; write fixture data into it without touching atlas.yaml.",
-    )
-    parser.add_argument(
-        "--title", default="ComfyUI 专栏图鉴（示例）", help="Fixture site title (only with --out)."
-    )
-    parser.add_argument(
-        "--build", action="store_true", help="Run `atlas build` after generating the data."
-    )
+    parser.add_argument("--out", type=Path, default=Path(".fixture-site"))
+    parser.add_argument("--into", type=Path, default=None)
+    parser.add_argument("--title", default="ComfyUI 专栏图鉴（示例）")
+    parser.add_argument("--build", action="store_true")
     args = parser.parse_args(argv)
 
     if args.into is not None:
@@ -387,23 +315,47 @@ def main(argv: list[str] | None = None) -> int:
         _prepare_fixture_site(site, title=args.title)
         config_path = site / "atlas.yaml"
 
-    env = os.environ.copy()
-    if args.into is not None and not env.get("ATLAS_UIDS"):
-        # An existing site may still keep the `${BILIBILI_UID}` placeholder; fixture data is always synthetic.
-        env["ATLAS_UIDS"] = f"{UID_A},{UID_B}"
-
-    loaded = load_config(config_path, env=env)
+    loaded = load_config(config_path, env={})
     cfg = loaded.config
     paths = resolve_paths(cfg)
-    source = _build_source()
-    pipeline = AtlasPipeline(
+    store = ColumnStore(paths.output_dir)
+    originals = OriginalStore(paths.cache_dir, paths.originals_dir)
+
+    # Layer 3 (offline): register columns and originals.
+    for column in _fixture_columns():
+        images: list[CollectedImage] = []
+        for image in column["images"]:
+            _path, sha = originals.store_bytes(image["url"], image["data"])
+            images.append(
+                CollectedImage(
+                    url=image["url"], width=image["width"], height=image["height"], sha256=sha
+                )
+            )
+        upsert_column(
+            store=store,
+            uid=column["uid"],
+            author_name=column["author_name"],
+            article_id=column["article_id"],
+            title=column["title"],
+            url=f"https://www.bilibili.com/read/cv{column['article_id']}",
+            published_at=column["published_at"],
+            updated_at=None,
+            images=images,
+        )
+    originals.save()
+
+    # Layer 2: parse images into the column records.
+    for uid, article_id in store.list_column_refs():
+        fill_column(store=store, uid=uid, article_id=article_id, config=cfg, paths=paths)
+
+    # Layer 1: publish derived data and media.
+    outcome = publish_site(
         config=cfg,
         paths=paths,
         site_dir=loaded.site_dir,
-        source=source,  # type: ignore[arg-type]
-        env=env,
+        env={},
+        options=PublishOptions(render_media=True),
     )
-    outcome = pipeline.run_update(UpdateOptions())
     print(json.dumps(outcome.report, ensure_ascii=False, indent=2), flush=True)
     if outcome.error:
         print(f"error: {outcome.error}", file=sys.stderr)

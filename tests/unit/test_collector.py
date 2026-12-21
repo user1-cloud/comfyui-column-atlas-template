@@ -1,0 +1,250 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+import httpx
+from conftest import make_archive, make_png, write_site_config
+
+from comfyui_column_atlas.collector import (
+    BilibiliApi,
+    collect_archive,
+    collect_bilibili,
+    parse_article_detail,
+)
+from comfyui_column_atlas.collector.bilibili import sign_wbi
+from comfyui_column_atlas.config.paths import resolve_paths
+from comfyui_column_atlas.site.store import ColumnStore
+from comfyui_column_atlas.storage import OriginalStore
+
+
+def test_archive_import_registers_all_columns_and_originals(tmp_path: Path):
+    site = tmp_path / "site"
+    cfg = write_site_config(site)
+    paths = resolve_paths(cfg)
+    store = ColumnStore(paths.output_dir)
+    originals = OriginalStore(paths.cache_dir, paths.originals_dir)
+
+    img1 = make_png(tmp_path / "a1.png", width=60, height=40)
+    img2 = make_png(tmp_path / "a2.png", width=50, height=50)
+    root = make_archive(
+        tmp_path,
+        articles=[
+            {
+                "cvid": "1000001",
+                "title": "Column One",
+                "images": [("正文_01.png", img1), ("正文_02.png", img2)],
+                "image_urls": [
+                    "https://example.invalid/a1.png",
+                    "https://example.invalid/a2.png",
+                ],
+                "widths": [60, 50],
+                "heights": [40, 50],
+            },
+            {
+                "cvid": "1000002",
+                "title": "Plain Column",
+                "images": [("正文_01.png", img2)],
+                "image_urls": ["https://example.invalid/plain.png"],
+            },
+        ],
+    )
+    report = collect_archive(root=root, store=store, originals=originals)
+    assert report.errors == []
+    assert sorted(report.added) == ["900000000001/1000001", "900000000001/1000002"]
+
+    detail = store.load_column("900000000001", "1000001")
+    assert detail is not None
+    assert detail.image_count == 2
+    assert [i.ordinal for i in detail.images] == [0, 1]
+    assert all(i.prompt_entries == [] and i.lora_usages == [] for i in detail.images)
+    assert detail.images[0].width == 60 and detail.images[0].height == 40
+    originals_reloaded = OriginalStore(paths.cache_dir, paths.originals_dir)
+    assert originals_reloaded.get_existing("https://example.invalid/a1.png") is not None
+
+    # Re-import is idempotent.
+    report2 = collect_archive(root=root, store=store, originals=originals)
+    assert report2.added == [] and report2.updated == []
+    assert len(report2.unchanged) == 2
+
+
+def test_parse_article_detail_prefers_original_opus_images():
+    payload = {
+        "code": 0,
+        "data": {
+            "title": "Synthetic Article",
+            "author": {"name": "Synthetic Author"},
+            "publish_time": 946656000,
+            "mtime": 946742400,
+            "opus": {
+                "content": {
+                    "paragraphs": [
+                        {"para_type": 1},
+                        {
+                            "para_type": 2,
+                            "pic": {
+                                "pics": [
+                                    {
+                                        "url": "https://i0.hdslb.com/bfs/a.png@100w.webp",
+                                        "width": 100,
+                                        "height": 200,
+                                    }
+                                ]
+                            },
+                        },
+                        {
+                            "para_type": 2,
+                            "pic": {
+                                "pics": [
+                                    {
+                                        "url": "http://i0.hdslb.com/bfs/b.png@20w",
+                                        "width": 5,
+                                        "height": 6,
+                                    }
+                                ]
+                            },
+                        },
+                    ]
+                }
+            },
+            "image_urls": ["https://i0.hdslb.com/bfs/a.png"],
+        },
+    }
+    meta = parse_article_detail("1000001", payload)
+    assert meta["title"] == "Synthetic Article"
+    assert meta["author_name"] == "Synthetic Author"
+    assert meta["published_at"].endswith("+08:00")
+    assert meta["updated_at"] != meta["published_at"]
+    assert [i["url"] for i in meta["images"]] == [
+        "https://i0.hdslb.com/bfs/a.png",
+        "https://i0.hdslb.com/bfs/b.png",
+    ]
+    assert meta["images"][0]["width"] == 100
+
+
+def test_collect_bilibili_downloads_and_registers_columns(tmp_path: Path):
+    site = tmp_path / "site"
+    cfg = write_site_config(site, uids=["900000000001"])
+    paths = resolve_paths(cfg)
+    store = ColumnStore(paths.output_dir)
+    originals = OriginalStore(paths.cache_dir, paths.originals_dir)
+    img_bytes = make_png(tmp_path / "img.png", width=40, height=30)
+    requests_seen: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests_seen.append(f"{request.url.host}{request.url.path}")
+        if request.url.path == "/":
+            return httpx.Response(200, text="ok")
+        if request.url.path == "/x/frontend/finger/spi":
+            return httpx.Response(200, json={"code": 0, "data": {}})
+        if request.url.path == "/x/web-interface/nav":
+            return httpx.Response(
+                200,
+                json={
+                    "code": 0,
+                    "data": {
+                        "wbi_img": {
+                            "img_url": "https://i0.hdslb.com/bfs/wbi/7cd084941338484aae1ad9425b84077c.png",
+                            "sub_url": "https://i0.hdslb.com/bfs/wbi/4932caff0ff746eab6f01bf08b70ac45.png",
+                        }
+                    },
+                },
+            )
+        if request.url.path == "/x/space/wbi/article":
+            assert request.url.params.get("mid") == "900000000001"
+            return httpx.Response(
+                200,
+                json={
+                    "code": 0,
+                    "data": {
+                        "count": 1,
+                        "articles": [
+                            {
+                                "id": 1000001,
+                                "title": "Remote Column",
+                                "publish_time": 946656000,
+                                "mtime": 946656000,
+                                "author": {"name": "Remote Author"},
+                            }
+                        ],
+                    },
+                },
+            )
+        if request.url.path == "/x/article/view":
+            return httpx.Response(
+                200,
+                json={
+                    "code": 0,
+                    "data": {
+                        "title": "Remote Column",
+                        "author": {"name": "Remote Author"},
+                        "publish_time": 946656000,
+                        "mtime": 946656000,
+                        "opus": {
+                            "content": {
+                                "paragraphs": [
+                                    {
+                                        "para_type": 2,
+                                        "pic": {
+                                            "pics": [
+                                                {
+                                                    "url": "https://i0.hdslb.com/bfs/x.png@10w",
+                                                    "width": 40,
+                                                    "height": 30,
+                                                }
+                                            ]
+                                        },
+                                    }
+                                ]
+                            }
+                        },
+                    },
+                },
+            )
+        if request.url.host == "i0.hdslb.com":
+            return httpx.Response(200, content=img_bytes)
+        return httpx.Response(404)
+
+    api = BilibiliApi(
+        config=cfg.sources.bilibili, transport=httpx.MockTransport(handler), sleep=lambda _s: None
+    )
+    report = collect_bilibili(
+        config=cfg.sources.bilibili,
+        paths=paths,
+        store=store,
+        originals=originals,
+        api=api,
+    )
+    assert report.errors == []
+    assert report.added == ["900000000001/1000001"]
+    assert report.images_downloaded == 1
+    detail = store.load_column("900000000001", "1000001")
+    assert detail is not None
+    assert detail.title == "Remote Column"
+    assert detail.images[0].original_url == "https://i0.hdslb.com/bfs/x.png"
+    assert detail.images[0].width == 40 and detail.images[0].height == 30
+    assert detail.images[0].prompt_entries == []
+    # originals stored for the parser layer
+    assert originals.get_existing("https://i0.hdslb.com/bfs/x.png") is not None
+    assert store.load_authors().authors[0].name == "Remote Author"
+
+    # Second run uses cached list/detail and already downloaded original.
+    api2 = BilibiliApi(
+        config=cfg.sources.bilibili, transport=httpx.MockTransport(handler), sleep=lambda _s: None
+    )
+    report2 = collect_bilibili(
+        config=cfg.sources.bilibili,
+        paths=paths,
+        store=store,
+        originals=originals,
+        api=api2,
+    )
+    assert report2.unchanged == ["900000000001/1000001"]
+    assert report2.images_downloaded == 0 and report2.images_reused == 1
+
+
+def test_sign_wbi_is_deterministic():
+    signed = sign_wbi({"mid": "1", "pn": 1}, "a" * 32, "b" * 32, wts=1700000000)
+    assert signed["wts"] == "1700000000"
+    assert len(signed["w_rid"]) == 32
+    assert list(signed)[:3] == ["mid", "pn", "wts"]
+    assert sign_wbi({"mid": "1", "pn": 1}, "a" * 32, "b" * 32, wts=1700000000) == signed

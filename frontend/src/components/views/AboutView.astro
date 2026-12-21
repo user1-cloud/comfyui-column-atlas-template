@@ -1,15 +1,12 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import StatusBadge from '@/components/StatusBadge.astro';
-import { createTranslator, formatDateTime, formatNumber } from '@/i18n';
+import { createTranslator, formatDateTime } from '@/i18n';
 import { renderMarkdown } from '@/lib/markdown';
-import { reportStatusDescriptor } from '@/lib/status';
 import {
   getSiteDir,
   loadAboutMarkdown,
   loadBuildInfo,
   loadManifest,
-  loadReport,
 } from '@/lib/data';
 
 interface Props {
@@ -24,9 +21,7 @@ const t = createTranslator(locale);
 
 const aboutMarkdown = loadAboutMarkdown(siteDir, locale);
 const aboutHtml = renderMarkdown(aboutMarkdown);
-const report = loadReport(siteDir);
 const buildInfo = loadBuildInfo(siteDir);
-const reportStatus = reportStatusDescriptor(report.status);
 
 const pageTitle = t('meta.aboutTitle', { site: manifest.site.title });
 const description = t('meta.descriptionAbout', { site: manifest.site.title });
@@ -45,81 +40,5 @@ const description = t('meta.descriptionAbout', { site: manifest.site.title });
     </section>
 
     <article class="atlas-card atlas-prose p-6" set:html={aboutHtml} />
-
-    <section id="report" class="atlas-card space-y-5 p-6" aria-labelledby="report-heading">
-      <div class="flex flex-wrap items-center gap-3">
-        <h2 id="report-heading" class="text-lg font-semibold text-slate-900">{t('about.reportTitle')}</h2>
-        <StatusBadge
-          label={t(reportStatus.key)}
-          tone={reportStatus.tone}
-          glyph={reportStatus.glyph}
-        />
-        <span class="text-sm text-slate-600">
-          {t('about.reportStatus', { status: t(reportStatus.key) })}
-        </span>
-      </div>
-
-      <div>
-        <h3 class="mb-2 text-sm font-semibold text-slate-800">{t('about.countsTitle')}</h3>
-        <dl class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div class="rounded-md border border-atlas-border bg-atlas-soft/60 p-3">
-            <dt class="text-xs text-slate-500">{t('about.countsArticles')}</dt>
-            <dd class="mt-1 text-xl font-semibold tabular-nums">{formatNumber(locale, report.counts.articles_published)}</dd>
-          </div>
-          <div class="rounded-md border border-atlas-border bg-atlas-soft/60 p-3">
-            <dt class="text-xs text-slate-500">{t('about.countsExcluded')}</dt>
-            <dd class="mt-1 text-xl font-semibold tabular-nums">{formatNumber(locale, report.counts.articles_excluded_without_workflow)}</dd>
-          </div>
-          <div class="rounded-md border border-atlas-border bg-atlas-soft/60 p-3">
-            <dt class="text-xs text-slate-500">{t('about.countsImagesFailed')}</dt>
-            <dd class="mt-1 text-xl font-semibold tabular-nums">{formatNumber(locale, report.counts.images_failed)}</dd>
-          </div>
-          <div class="rounded-md border border-atlas-border bg-atlas-soft/60 p-3">
-            <dt class="text-xs text-slate-500">{t('about.countsModelsNotChecked')}</dt>
-            <dd class="mt-1 text-xl font-semibold tabular-nums">{formatNumber(locale, report.counts.models_not_checked)}</dd>
-          </div>
-        </dl>
-      </div>
-
-      <div>
-        <h3 class="mb-2 text-sm font-semibold text-slate-800">{t('about.issuesTitle')}</h3>
-        {
-          report.issues.length === 0 ? (
-            <p class="text-sm text-slate-600">{t('about.noIssues')}</p>
-          ) : (
-            <div class="overflow-x-auto rounded-md border border-atlas-border">
-              <table class="w-full min-w-[560px] text-left text-xs">
-                <thead class="bg-atlas-soft text-slate-600">
-                  <tr>
-                    <th scope="col" class="px-3 py-2 font-semibold">{t('about.issueCode')}</th>
-                    <th scope="col" class="px-3 py-2 font-semibold">{t('about.issueScope')}</th>
-                    <th scope="col" class="px-3 py-2 font-semibold">{t('about.issueEntity')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {report.issues.map((issue) => {
-                    const entity = [
-                      issue.author_uid ? `UID ${issue.author_uid}` : null,
-                      issue.article_id ? `cv${issue.article_id}` : null,
-                      issue.image_id,
-                      issue.model_key,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ');
-                    return (
-                      <tr class="border-t border-atlas-border align-top">
-                        <td class="px-3 py-2 font-mono">{issue.code}</td>
-                        <td class="px-3 py-2">{issue.scope}</td>
-                        <td class="px-3 py-2 break-all text-slate-600">{entity || '—'}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )
-        }
-      </div>
-    </section>
   </div>
 </BaseLayout>

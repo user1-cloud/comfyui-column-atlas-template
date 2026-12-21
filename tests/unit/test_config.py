@@ -72,24 +72,8 @@ def test_relative_paths_resolved_against_config_dir(tmp_path: Path):
     assert paths.output_dir == (site / "out").resolve()
     assert paths.media_dir == (site / "pub" / "media").resolve()
     # default paths fill in relative to config dir
-    assert paths.state_dir == (site / "state").resolve()
-
-
-def test_local_source_root_resolved_and_overridden(tmp_path: Path):
-    site = tmp_path / "site"
-    crawl = tmp_path / "crawl"
-    crawl.mkdir()
-    _write(
-        site / "atlas.yaml",
-        {"sources": {"local": {"root": "../crawl"}}},
-    )
-    loaded = load_config(site / "atlas.yaml", env={})
-    assert loaded.config.sources.local.root == str(crawl.resolve())
-
-    other = tmp_path / "other-crawl"
-    other.mkdir()
-    loaded2 = load_config(site / "atlas.yaml", env={"ATLAS_LOCAL_ROOT": str(other)})
-    assert loaded2.config.sources.local.root == str(other.resolve())
+    assert paths.cache_dir == (site / ".cache").resolve()
+    assert paths.originals_dir == (site / ".originals").resolve()
 
 
 def test_cli_path_override_relative_to_cwd_and_local_models(tmp_path: Path):

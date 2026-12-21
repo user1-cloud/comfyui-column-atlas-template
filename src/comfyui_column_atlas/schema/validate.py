@@ -8,13 +8,12 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from comfyui_column_atlas.schema.v1 import (
+from comfyui_column_atlas.schema.v2 import (
     ArticleDetail,
     ArticlesIndexFile,
     AuthorsFile,
     Manifest,
     ModelsIndexFile,
-    Report,
     SearchFile,
 )
 
@@ -89,28 +88,27 @@ def validate_files(
     manifest: Manifest | None = None
     if manifest_obj is not None:
         manifest = _validate_model(manifest_obj, Manifest, "manifest.json", errors)
-    if manifest is not None:
-        if not manifest.schema_version.startswith("1."):
-            errors.append("manifest.json: unsupported schema major version")
+    if manifest is not None and not manifest.schema_version.startswith("2."):
+        errors.append("manifest.json: unsupported schema major version")
 
     authors_obj = _load_json_text(files, "authors.json", errors)
     authors = (
-        _validate_model(authors_obj, AuthorsFile, "authors.json", errors) if authors_obj else None
+        _validate_model(authors_obj, AuthorsFile, "authors.json", errors)
+        if authors_obj is not None
+        else None
     )
     article_index_obj = _load_json_text(files, "articles.index.json", errors)
     article_index = (
         _validate_model(article_index_obj, ArticlesIndexFile, "articles.index.json", errors)
-        if article_index_obj
+        if article_index_obj is not None
         else None
     )
     models_obj = _load_json_text(files, "models.index.json", errors)
     models_index = (
         _validate_model(models_obj, ModelsIndexFile, "models.index.json", errors)
-        if models_obj
+        if models_obj is not None
         else None
     )
-    report_obj = _load_json_text(files, "report.json", errors)
-    _validate_model(report_obj, Report, "report.json", errors) if report_obj else None
 
     author_map: dict[str, Any] = {}
     if authors is not None:
@@ -120,7 +118,6 @@ def validate_files(
             author_map[author.uid] = author
 
     article_ids: dict[tuple[str, str], ArticleDetail] = {}
-    referenced_media: set[str] = set()
     if article_index is not None:
         seen_keys: set[tuple[str, str]] = set()
         for summary in article_index.articles:
@@ -145,11 +142,6 @@ def validate_files(
                 errors.append(f"{rel}: title/url does not match index summary")
             if detail.image_count != len(detail.images):
                 errors.append(f"{rel}: image_count mismatch")
-            workflow_count = sum(1 for i in detail.images if i.has_workflow)
-            if detail.workflow_image_count != workflow_count:
-                errors.append(f"{rel}: workflow_image_count mismatch")
-            if workflow_count < 1:
-                errors.append(f"{rel}: published article has no workflow image")
             ordinals = [i.ordinal for i in detail.images]
             if ordinals != list(range(len(detail.images))):
                 errors.append(f"{rel}: image ordinals are not contiguous from 0")
@@ -159,16 +151,6 @@ def validate_files(
             if detail.cover_image_id is not None and detail.cover_image_id not in ids:
                 errors.append(f"{rel}: cover_image_id not found in images")
             for image in detail.images:
-                if image.has_workflow:
-                    if not image.prompt_entries:
-                        errors.append(
-                            f"{rel}: image {image.image_id} has_workflow without prompt entries"
-                        )
-                else:
-                    if image.prompt_entries or image.lora_usages:
-                        errors.append(
-                            f"{rel}: non-workflow image {image.image_id} carries prompt/model data"
-                        )
                 if image.derivatives is not None:
                     for kind, info in (
                         ("thumbnail", image.derivatives.thumbnail),
@@ -179,7 +161,6 @@ def validate_files(
                         if not _check_relative_media_path(info.path):
                             errors.append(f"{rel}: invalid {kind} media path {info.path!r}")
                             continue
-                        referenced_media.add(info.path)
                         if check_media and media_root is not None:
                             resolved = _resolve_media(media_root, info.path)
                             if resolved is None or not resolved.exists():
@@ -187,6 +168,14 @@ def validate_files(
                 for usage in image.lora_usages:
                     if not usage.model_key:
                         errors.append(f"{rel}: empty model_key in image {image.image_id}")
+                    if usage.filename and (
+                        "/" in usage.filename or "\\" in usage.filename or ".." in usage.filename
+                    ):
+                        errors.append(
+                            f"{rel}: lora filename must be a basename in image {image.image_id}"
+                        )
+                    if usage.sha256 is not None and not HEX64_RE.match(usage.sha256):
+                        errors.append(f"{rel}: invalid lora sha256 in image {image.image_id}")
             article_ids[key] = detail
         if manifest is not None:
             expected_files = sorted(
@@ -207,23 +196,19 @@ def validate_files(
             if model.model_key in model_keys:
                 errors.append(f"models.index.json: duplicate model_key {model.model_key}")
             model_keys.add(model.model_key)
-            if model.local_filename and (
-                "/" in model.local_filename
-                or "\\" in model.local_filename
-                or ".." in model.local_filename
+            if model.filename and (
+                "/" in model.filename or "\\" in model.filename or ".." in model.filename
             ):
-                errors.append(
-                    f"models.index.json: local_filename must be a basename ({model.model_key})"
-                )
+                errors.append(f"models.index.json: filename must be a basename ({model.model_key})")
             if model.sha256 is not None and not HEX64_RE.match(model.sha256):
                 errors.append(f"models.index.json: invalid sha256 for {model.model_key}")
             for usage in model.usages:
                 detail = article_ids.get((usage.author_uid, usage.article_id))
                 if detail is None:
-                    # A model may reference an article not present only if the index was validated first.
                     if article_index is not None:
                         errors.append(
-                            f"models.index.json: usage references unknown article {usage.author_uid}/{usage.article_id}"
+                            "models.index.json: usage references unknown article "
+                            f"{usage.author_uid}/{usage.article_id}"
                         )
                     continue
                 image = next((i for i in detail.images if i.image_id == usage.image_id), None)
@@ -256,10 +241,8 @@ def validate_files(
                 errors.append(f"{rel}: locale mismatch ({search.locale} != {locale})")
 
     if manifest is not None and article_index is not None:
-        if manifest.counts.articles_published != len(article_index.articles):
-            result.warnings.append(
-                "manifest.json: articles_published count differs from index length"
-            )
+        if manifest.counts.articles != len(article_index.articles):
+            result.warnings.append("manifest.json: articles count differs from index length")
     return result
 
 

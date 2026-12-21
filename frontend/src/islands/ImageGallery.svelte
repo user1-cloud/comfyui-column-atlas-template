@@ -1,7 +1,6 @@
 <script lang="ts">
   import { t } from '@/i18n';
   import { withBase } from '@/lib/paths';
-  import { parseStatusDescriptor, toneClasses } from '@/lib/status';
   import type { ImageEntry, ModelMini } from '@/types/data';
   import Lightbox from './Lightbox.svelte';
   import LoraUsageCard from './LoraUsageCard.svelte';
@@ -22,7 +21,6 @@
 <div class="space-y-4">
   <p class="text-sm text-slate-500">{t(locale, 'image.dialogHint')}</p>
   {#each images as image, i (image.image_id)}
-    {@const status = parseStatusDescriptor(image.parse_status)}
     {@const preview = image.derivatives?.preview ?? null}
     {@const thumb = image.derivatives?.thumbnail ?? null}
     {@const shown = preview ?? thumb}
@@ -31,20 +29,6 @@
         <h3 class="text-sm font-semibold text-slate-900">
           {t(locale, 'models.imageOrdinal', { index: image.ordinal + 1 })}
         </h3>
-        <span class={(['inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-xs font-medium', toneClasses(status.tone)]).join(' ')}>
-          <span aria-hidden="true">{status.glyph}</span>{t(locale, status.key)}
-        </span>
-        {#if image.has_workflow}
-          <span class="atlas-chip">✓ {t(locale, 'detail.workflowImage')}</span>
-        {:else}
-          <span class="atlas-chip">– {t(locale, 'detail.plainImage')}</span>
-        {/if}
-        {#if !image.has_workflow}
-          <span class="text-xs text-slate-500">{t(locale, 'detail.noWorkflow')}</span>
-        {/if}
-        <span class="ml-auto text-xs text-slate-500">
-          {t(locale, 'detail.parseStatus', { status: t(locale, status.key) })}
-        </span>
       </div>
 
       <div class="grid gap-4 p-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
@@ -101,7 +85,7 @@
                 {/each}
               </div>
             {:else}
-              <p class="text-sm text-slate-500">{t(locale, 'detail.noWorkflow')}</p>
+              <p class="text-sm text-slate-500">{t(locale, 'detail.promptNone')}</p>
             {/if}
           </section>
 

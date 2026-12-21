@@ -3,7 +3,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import StatsGrid from '@/components/views/StatsGrid.astro';
 import HomeExplorer from '@/islands/HomeExplorer.svelte';
 import { createTranslator } from '@/i18n';
-import { buildArticleCards, totalWorkflowImages } from '@/lib/models';
+import { buildArticleCards, totalImages } from '@/lib/models';
 import { withBase } from '@/lib/paths';
 import {
   getSiteDir,
@@ -11,7 +11,6 @@ import {
   loadAuthors,
   loadManifest,
   loadModelsIndex,
-  loadReport,
 } from '@/lib/data';
 
 interface Props {
@@ -27,7 +26,6 @@ const t = createTranslator(locale);
 const authors = loadAuthors(siteDir).authors;
 const summaries = loadArticlesIndex(siteDir).articles;
 const models = loadModelsIndex(siteDir).models;
-const report = loadReport(siteDir);
 const cards = buildArticleCards(summaries, authors).sort((a, b) =>
   (b.published_at ?? '').localeCompare(a.published_at ?? ''),
 );
@@ -56,14 +54,9 @@ const authorOptions = [...authors]
       locale={locale}
       items={[
         { label: t('stats.articles'), value: cards.length },
-        { label: t('stats.workflowImages'), value: totalWorkflowImages(cards) },
+        { label: t('stats.images'), value: totalImages(cards) },
         { label: t('stats.models'), value: models.length },
         { label: t('stats.authors'), value: authors.length },
-      ]}
-      secondary={[
-        { label: t('stats.excluded'), value: report.counts.articles_excluded_without_workflow },
-        { label: t('stats.imagesFailed'), value: report.counts.images_failed },
-        { label: t('stats.modelsNotChecked'), value: report.counts.models_not_checked },
       ]}
     />
 

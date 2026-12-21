@@ -28,13 +28,11 @@ export function filterArticles(
 export interface ModelFilters {
   query: string;
   authorUid: string;
-  localStatus: string;
 }
 
 export const EMPTY_MODEL_FILTERS: ModelFilters = {
   query: '',
   authorUid: '',
-  localStatus: '',
 };
 
 export function modelMatchesQuery(model: ModelRecord | ModelRow, rawQuery: string): boolean {
@@ -43,7 +41,7 @@ export function modelMatchesQuery(model: ModelRecord | ModelRow, rawQuery: strin
   const parts: Array<string | null | undefined> = [
     model.model_key,
     model.marker,
-    model.local_filename,
+    model.filename,
     model.sha256,
   ];
   return parts.some((part) => typeof part === 'string' && part.toLowerCase().includes(q));
@@ -55,7 +53,6 @@ export function filterModels(models: ModelRow[], filters: ModelFilters): ModelRo
     if (filters.authorUid && !model.usages.some((u) => u.author_uid === filters.authorUid)) {
       return false;
     }
-    if (filters.localStatus && model.local_status !== filters.localStatus) return false;
     return true;
   });
 }

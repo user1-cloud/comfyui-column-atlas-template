@@ -1,0 +1,136 @@
+{
+  "$defs": {
+    "ModelRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "filename": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Filename"
+        },
+        "kind": {
+          "const": "lora",
+          "default": "lora",
+          "title": "Kind",
+          "type": "string"
+        },
+        "marker": {
+          "title": "Marker",
+          "type": "string"
+        },
+        "model_key": {
+          "title": "Model Key",
+          "type": "string"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sha256"
+        },
+        "usages": {
+          "items": {
+            "$ref": "#/$defs/ModelUsageRecord"
+          },
+          "title": "Usages",
+          "type": "array"
+        }
+      },
+      "required": [
+        "model_key",
+        "marker"
+      ],
+      "title": "ModelRecord",
+      "type": "object"
+    },
+    "ModelUsageRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "article_id": {
+          "title": "Article Id",
+          "type": "string"
+        },
+        "author_uid": {
+          "title": "Author Uid",
+          "type": "string"
+        },
+        "image_id": {
+          "title": "Image Id",
+          "type": "string"
+        },
+        "source_node_id": {
+          "default": "",
+          "title": "Source Node Id",
+          "type": "string"
+        },
+        "stack_order": {
+          "default": 0,
+          "title": "Stack Order",
+          "type": "integer"
+        },
+        "strength_clip": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Strength Clip"
+        },
+        "strength_model": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Strength Model"
+        }
+      },
+      "required": [
+        "author_uid",
+        "article_id",
+        "image_id"
+      ],
+      "title": "ModelUsageRecord",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "models": {
+      "items": {
+        "$ref": "#/$defs/ModelRecord"
+      },
+      "title": "Models",
+      "type": "array"
+    },
+    "schema_version": {
+      "default": "2.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    }
+  },
+  "title": "ModelsIndexFile",
+  "type": "object"
+}

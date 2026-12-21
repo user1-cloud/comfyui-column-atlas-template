@@ -1,17 +1,17 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('ComfyUI Column Atlas fixture smoke tests', () => {
-  test('home lists published columns, searches and filters by author', async ({ page }) => {
+  test('home lists all columns, searches and filters by author', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('ComfyUI 专栏图鉴');
-    await expect(page.getByText('共 2 篇专栏')).toBeVisible();
+    await expect(page.getByText('共 3 篇专栏')).toBeVisible();
     await expect(
       page.getByRole('heading', { name: '示例专栏：城市夜景与胶片质感' }),
     ).toBeVisible();
     await expect(
       page.getByRole('heading', { name: '示例专栏：LoRA 叠层与权重对比' }),
     ).toBeVisible();
-    await expect(page.getByText('示例专栏：仅含展示图（无工作流）')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: '示例专栏：仅含展示图' })).toBeVisible();
 
     const search = page.getByLabel('搜索专栏');
     await search.fill('traveler');
@@ -21,13 +21,10 @@ test.describe('ComfyUI Column Atlas fixture smoke tests', () => {
     ).toHaveCount(0);
 
     await page.getByRole('button', { name: '清除筛选' }).click();
-    await expect(page.getByText('共 2 篇专栏')).toBeVisible();
+    await expect(page.getByText('共 3 篇专栏')).toBeVisible();
 
     await page.getByLabel('按作者筛选').selectOption('900000000002');
-    await expect(page.getByText('共 1 篇专栏')).toBeVisible();
-    await expect(
-      page.getByRole('heading', { name: '示例专栏：LoRA 叠层与权重对比' }),
-    ).toBeVisible();
+    await expect(page.getByText('共 2 篇专栏')).toBeVisible();
     await expect(
       page.getByRole('heading', { name: '示例专栏：城市夜景与胶片质感' }),
     ).toHaveCount(0);
@@ -38,9 +35,10 @@ test.describe('ComfyUI Column Atlas fixture smoke tests', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
       '示例专栏：城市夜景与胶片质感',
     );
-    await expect(page.getByText('共 2 张图片，其中 2 张包含有效工作流')).toBeVisible();
+    await expect(page.getByText('共 2 张图片')).toBeVisible();
     await expect(page.getByText('film-grain-xl').first()).toBeVisible();
     await expect(page.getByText('synthetic-sdxl-base.safetensors').first()).toBeVisible();
+    await expect(page.locator('body')).not.toContainText(/解析状态|解析失败|未检测到工作流/);
 
     // Prompts are collapsed by default; expanding reveals the full text.
     const showButtons = page.getByRole('button', { name: '展开提示词' });
@@ -64,11 +62,19 @@ test.describe('ComfyUI Column Atlas fixture smoke tests', () => {
     await expect(trigger).toBeFocused();
   });
 
+  test('plain column shows neutral empty hints', async ({ page }) => {
+    await page.goto('/articles/900000000002/1000003/');
+    await expect(page.getByText('暂无提示词')).toBeVisible();
+    await expect(page.getByText('暂无 LoRA')).toBeVisible();
+    await expect(page.getByText('暂无基础模型')).toBeVisible();
+  });
+
   test('models table filters, expands usage rows and clears filters', async ({ page }) => {
     await page.goto('/models/');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('模型总表');
     await expect(page.getByText('共 3 个模型')).toBeVisible();
     await expect(page.locator('tbody > tr')).toHaveCount(3);
+    await expect(page.getByLabel('本地状态')).toHaveCount(0);
 
     await page.getByRole('button', { name: /展开 1 条使用记录/ }).first().click();
     await expect(page.locator('a[href*="#image-"]').first()).toBeVisible();
@@ -82,21 +88,13 @@ test.describe('ComfyUI Column Atlas fixture smoke tests', () => {
 
     await page.getByRole('button', { name: '清除筛选' }).click();
     await expect(page.getByText('共 3 个模型')).toBeVisible();
-
-    await page.getByLabel('本地状态').selectOption('present');
-    await expect(page.getByText('没有匹配的模型')).toBeVisible();
-    await page.getByLabel('本地状态').selectOption('not_checked');
-    await expect(page.getByText('共 3 个模型')).toBeVisible();
   });
 
-  test('about page exposes the completeness report', async ({ page }) => {
+  test('about page has no integrity report', async ({ page }) => {
     await page.goto('/about/');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('关于本站');
-    const report = page.locator('#report');
-    await expect(report).toBeVisible();
-    await expect(report.getByRole('heading', { name: '数据完整性报告' })).toBeVisible();
-    await expect(report).toContainText('状态：完整');
-    await expect(report).toContainText('本次构建没有记录问题。');
+    await expect(page.locator('#report')).toHaveCount(0);
+    await expect(page.locator('body')).not.toContainText('数据完整性报告');
   });
 
   test('english locale routes and locale switcher work', async ({ page }) => {
@@ -104,7 +102,7 @@ test.describe('ComfyUI Column Atlas fixture smoke tests', () => {
     await page.getByRole('link', { name: '切换到 English' }).click();
     await expect(page).toHaveURL(/\/en\/$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('ComfyUI Column Atlas');
-    await expect(page.getByText('2 columns')).toBeVisible();
+    await expect(page.getByText('3 columns')).toBeVisible();
 
     await page.goto('/en/models/');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Model index');

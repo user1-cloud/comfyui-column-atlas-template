@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { filterArticles, filterModels, collectUsageAuthors } from '@/lib/filter';
-import { buildArticleCards, buildModelRows, countAuthors, totalWorkflowImages } from '@/lib/models';
+import { buildArticleCards, buildModelRows, countAuthors, totalImages } from '@/lib/models';
 import {
   authorsFixture,
   detailsFixture,
@@ -16,7 +16,7 @@ describe('article data transformation', () => {
     expect(cards).toHaveLength(2);
     expect(cards.map((c) => c.author_name)).toEqual(['Synthetic Author One', 'Synthetic Author Two']);
     expect(countAuthors(cards)).toBe(2);
-    expect(totalWorkflowImages(cards)).toBe(2);
+    expect(totalImages(cards)).toBe(3);
     expect(cards[0].author_profile_url).toContain('900000000001');
   });
 
@@ -50,12 +50,12 @@ describe('model reverse lookup and filters', () => {
     expect(beta.usages[0].author_name).toBe('Synthetic Author Two');
   });
 
-  it('filters by query, author and local status', () => {
-    expect(filterModels(rows, { query: 'alpha', authorUid: '', localStatus: '' }).map((m) => m.marker)).toEqual(['alpha-lora']);
-    expect(filterModels(rows, { query: '', authorUid: '900000000002', localStatus: '' })).toHaveLength(2);
-    expect(filterModels(rows, { query: '', authorUid: '', localStatus: 'missing' }).map((m) => m.marker)).toEqual(['gamma-lora']);
-    expect(filterModels(rows, { query: 'c'.repeat(16), authorUid: '900000000001', localStatus: '' })).toEqual([]);
-    expect(filterModels(rows, { query: 'a'.repeat(16), authorUid: '', localStatus: '' }).map((m) => m.marker)).toEqual(['alpha-lora']);
+  it('filters by query and author', () => {
+    expect(filterModels(rows, { query: 'alpha', authorUid: '' }).map((m) => m.marker)).toEqual(['alpha-lora']);
+    expect(filterModels(rows, { query: '', authorUid: '900000000002' })).toHaveLength(2);
+    expect(filterModels(rows, { query: 'gamma-lora.safetensors', authorUid: '' }).map((m) => m.marker)).toEqual(['gamma-lora']);
+    expect(filterModels(rows, { query: 'c'.repeat(16), authorUid: '900000000001' })).toEqual([]);
+    expect(filterModels(rows, { query: 'a'.repeat(16), authorUid: '' }).map((m) => m.marker)).toEqual(['alpha-lora']);
   });
 
   it('collects filter option values deterministically', () => {
@@ -65,9 +65,9 @@ describe('model reverse lookup and filters', () => {
     ]);
   });
 
-  it('keeps models without usages or missing data visible', () => {
+  it('keeps models without usages visible', () => {
     const gamma = rows.find((m) => m.marker === 'gamma-lora')!;
     expect(gamma.usages).toEqual([]);
-    expect(gamma.local_status).toBe('missing');
+    expect(gamma.sha256).toBe('c'.repeat(64));
   });
 });

@@ -13,7 +13,7 @@ import yaml
 from comfyui_column_atlas.config.models import AppConfig
 
 _ENV_RE = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*))?\}")
-PATH_KEYS = ("output_dir", "media_dir", "state_dir", "cache_dir", "originals_dir", "logs_dir")
+PATH_KEYS = ("output_dir", "media_dir", "cache_dir", "originals_dir", "logs_dir")
 
 
 @dataclass
@@ -81,11 +81,6 @@ def _absolutize_layer(layer: dict[str, Any], base: Path) -> dict[str, Any]:
         for key in PATH_KEYS:
             if isinstance(paths.get(key), str) and paths[key].strip():
                 paths[key] = _abs_path(paths[key], base)
-    sources = out.get("sources")
-    if isinstance(sources, dict):
-        local = sources.get("local")
-        if isinstance(local, dict) and isinstance(local.get("root"), str) and local["root"].strip():
-            local["root"] = _abs_path(local["root"], base)
     models = out.get("models")
     if isinstance(models, dict):
         if isinstance(models.get("comfyui_root"), str) and models["comfyui_root"].strip():
@@ -106,7 +101,6 @@ def _env_overrides(env: Mapping[str, str], cwd: Path) -> dict[str, Any]:
     for key, var in {
         "output_dir": "ATLAS_OUTPUT_DIR",
         "media_dir": "ATLAS_MEDIA_DIR",
-        "state_dir": "ATLAS_STATE_DIR",
         "cache_dir": "ATLAS_CACHE_DIR",
         "originals_dir": "ATLAS_ORIGINALS_DIR",
         "logs_dir": "ATLAS_LOGS_DIR",
@@ -129,15 +123,11 @@ def _env_overrides(env: Mapping[str, str], cwd: Path) -> dict[str, Any]:
     if env.get("ATLAS_UIDS"):
         uids = [u.strip() for u in env["ATLAS_UIDS"].split(",") if u.strip()]
         layer["sources"] = {"bilibili": {"uids": uids}}
-    if env.get("ATLAS_LOCAL_ROOT"):
-        layer.setdefault("sources", {})["local"] = {"root": _abs_path(env["ATLAS_LOCAL_ROOT"], cwd)}
     site: dict[str, Any] = {}
     if env.get("ATLAS_BASE"):
         site["base"] = env["ATLAS_BASE"]
     if site:
         layer["site"] = site
-    if env.get("ATLAS_STRICT_MODE"):
-        layer["update"] = {"strict_mode": env["ATLAS_STRICT_MODE"].lower() in {"1", "true", "yes"}}
     return layer
 
 
@@ -180,15 +170,11 @@ def load_config(
         if default_local.exists():
             local_path = default_local
 
-    # Layer 1: template defaults (relative to site dir).
-    defaults: dict[str, Any] = {}
-
-    # Layer 2: public atlas.yaml.
+    # Layer 1: public atlas.yaml.
     public_layer = _absolutize_layer(expand_env(_read_yaml(cfg_path), env_map, warnings), site_dir)
+    merged: dict[str, Any] = deep_merge({}, public_layer)
 
-    merged = deep_merge(defaults, public_layer)
-
-    # Layer 2.5: optional public site.config.yaml (site name/base/locales).
+    # Layer 2: optional public site.config.yaml (site name/base/locales).
     site_config_path = cfg_path.parent / "site.config.yaml"
     if site_config_path.exists():
         site_layer_raw = expand_env(_read_yaml(site_config_path), env_map, warnings)
@@ -209,38 +195,20 @@ def load_config(
     # Layer 5: CLI arguments.
     merged = deep_merge(merged, _cli_layer(overrides, cwd_path))
 
-    # Defaults for path values not provided anywhere.
     config = AppConfig.model_validate(merged)
-    if not public_layer.get("paths"):
-        # Defaults are relative to the site directory.
-        default_paths = {
-            "output_dir": str((site_dir / "data").resolve()),
-            "media_dir": str((site_dir / "public" / "media").resolve()),
-            "state_dir": str((site_dir / "state").resolve()),
-            "cache_dir": str((site_dir / ".cache").resolve()),
-            "originals_dir": str((site_dir / ".originals").resolve()),
-            "logs_dir": str((site_dir / "logs").resolve()),
-        }
-        updated = config.model_dump()
-        for key, value in default_paths.items():
-            if key not in merged.get("paths", {}):
-                updated["paths"][key] = value
-        config = AppConfig.model_validate(updated)
-    else:
-        # Fill any individually missing path keys relative to the site directory.
-        updated = config.model_dump()
-        defaults = {
-            "output_dir": "data",
-            "media_dir": "public/media",
-            "state_dir": "state",
-            "cache_dir": ".cache",
-            "originals_dir": ".originals",
-            "logs_dir": "logs",
-        }
-        for key, rel in defaults.items():
-            if key not in merged.get("paths", {}):
-                updated["paths"][key] = str((site_dir / rel).resolve())
-        config = AppConfig.model_validate(updated)
+    # Fill any missing path keys relative to the site directory.
+    updated = config.model_dump()
+    defaults = {
+        "output_dir": "data",
+        "media_dir": "public/media",
+        "cache_dir": ".cache",
+        "originals_dir": ".originals",
+        "logs_dir": "logs",
+    }
+    for key, rel in defaults.items():
+        if key not in merged.get("paths", {}):
+            updated["paths"][key] = str((site_dir / rel).resolve())
+    config = AppConfig.model_validate(updated)
 
     return LoadedConfig(
         config=config,
@@ -258,7 +226,6 @@ def config_overrides_from_cli(
     lora_dirs: list[str] | None = None,
     output_dir: str | None = None,
     cache_dir: str | None = None,
-    strict_mode: bool | None = None,
     base: str | None = None,
 ) -> dict[str, Any]:
     """Build a nested override layer using only explicitly supplied CLI values."""
@@ -279,8 +246,6 @@ def config_overrides_from_cli(
         paths["cache_dir"] = cache_dir
     if paths:
         layer["paths"] = paths
-    if strict_mode is not None:
-        layer["update"] = {"strict_mode": strict_mode}
     if base is not None:
         layer["site"] = {"base": base}
     return layer

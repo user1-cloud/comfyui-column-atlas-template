@@ -17,6 +17,9 @@ export interface PromptEntry {
 
 export interface LoraUsage {
   model_key: string;
+  marker: string;
+  filename: string | null;
+  sha256: string | null;
   enabled: boolean;
   stack_order: number;
   strength_model: number | null;
@@ -35,8 +38,6 @@ export interface ImageEntry {
   original_url: string;
   width: number | null;
   height: number | null;
-  has_workflow: boolean;
-  parse_status: string;
   derivatives: Derivatives | null;
   prompt_entries: PromptEntry[];
   lora_usages: LoraUsage[];
@@ -51,7 +52,6 @@ export interface ArticleSummary {
   published_at: string | null;
   updated_at: string | null;
   cover_image_id: string | null;
-  workflow_image_count: number;
   image_count: number;
   thumbnail: DerivativeInfo | null;
   preview: DerivativeInfo | null;
@@ -67,7 +67,6 @@ export interface ArticleDetail {
   published_at: string | null;
   updated_at: string | null;
   cover_image_id: string | null;
-  workflow_image_count: number;
   image_count: number;
   images: ImageEntry[];
 }
@@ -93,36 +92,16 @@ export interface ModelRecord {
   model_key: string;
   kind: string;
   marker: string;
-  local_filename: string | null;
+  filename: string | null;
   sha256: string | null;
-  local_status: 'present' | 'missing' | 'not_checked';
   usages: ModelUsage[];
 }
 
-export interface ReportIssue {
-  scope: string;
-  code: string;
-  retryable: boolean;
-  author_uid?: string | null;
-  article_id?: string | null;
-  image_id?: string | null;
-  model_key?: string | null;
-}
-
-export interface ReportCounts {
-  articles_published: number;
-  articles_excluded_without_workflow: number;
-  images_total?: number;
-  images_failed: number;
-  models_total?: number;
-  models_not_checked: number;
-}
-
-export interface Report {
-  schema_version: string;
-  status: 'complete' | 'partial' | 'degraded' | 'failed';
-  counts: ReportCounts;
-  issues: ReportIssue[];
+export interface ManifestCounts {
+  articles: number;
+  images: number;
+  models: number;
+  authors: number;
 }
 
 export interface ManifestSite {
@@ -136,7 +115,7 @@ export interface ManifestSite {
 export interface Manifest {
   schema_version: string;
   site: ManifestSite;
-  counts: ReportCounts;
+  counts: ManifestCounts;
   files: {
     search: Record<string, string>;
     article_files: string[];
@@ -200,7 +179,6 @@ export interface ModelRow extends Omit<ModelRecord, 'usages'> {
 export interface ModelMini {
   model_key: string;
   marker: string;
-  local_status: ModelRecord['local_status'];
-  local_filename: string | null;
+  filename: string | null;
   sha256: string | null;
 }

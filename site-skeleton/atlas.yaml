@@ -1,22 +1,28 @@
-schema_version: "1.0.0"
+schema_version: "2.0.0"
 
 sources:
-  # Pure local mode: read a pre-crawled archive (清单.json + article folders)
-  # without any online API or Cookie. Keep this empty in the public config and
-  # set the machine path in the ignored atlas.local.yaml (or ATLAS_LOCAL_ROOT).
-  local:
-    root: ""
+  # Your own Bilibili account UID(s). Override with ATLAS_UIDS / --uid.
+  # The optional login cookie is read from the environment variable named by
+  # cookie_env and is never stored in the repository.
+  bilibili:
+    uids: []
+    request_interval_ms: 1200
+    max_retries: 3
+    cookie_env: "BILIBILI_COOKIE"
+    timeout_s: 20.0
+    page_size: 30
+    api_base: "https://api.bilibili.com"
+    web_base: "https://www.bilibili.com"
 
 paths:
   output_dir: "./data"
   media_dir: "./public/media"
-  state_dir: "./state"
   cache_dir: "./.cache"
   originals_dir: "./.originals"
   logs_dir: "./logs"
 
 models:
-  # Leave empty in CI; set in the ignored atlas.local.yaml for local runs.
+  # Leave empty in CI; set in the ignored atlas.local.yaml for local parsing.
   comfyui_root: null
   lora_dirs: []
   name_overrides: {}
@@ -28,6 +34,3 @@ media:
 
 privacy:
   forbidden_strings: []
-
-update:
-  strict_mode: false

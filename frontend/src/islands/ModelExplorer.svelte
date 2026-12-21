@@ -9,7 +9,6 @@
   import { describeWeights } from '@/lib/format';
   import { buildCivitaiSearchUrl } from '@/lib/models';
   import { articlePathWithoutLocale, localizedUrl } from '@/lib/paths';
-  import { localStatusDescriptor, toneClasses } from '@/lib/status';
   import type { ModelRow } from '@/types/data';
 
   interface Props {
@@ -22,19 +21,15 @@
 
   let query = $state('');
   let authorUid = $state('');
-  let localStatus = $state('');
   let expanded = $state<Record<string, boolean>>({});
 
   const authors = $derived(collectUsageAuthors(models));
   const filters = $derived<ModelFilters>({
     query,
     authorUid,
-    localStatus,
   });
   const filtered = $derived(filterModels(models, filters));
-  const hasFilters = $derived(Boolean(query.trim() || authorUid || localStatus));
-
-  const localOptions = ['present', 'missing', 'not_checked'];
+  const hasFilters = $derived(Boolean(query.trim() || authorUid));
 
   function toggle(key: string): void {
     expanded = { ...expanded, [key]: !expanded[key] };
@@ -43,13 +38,12 @@
   function clearFilters(): void {
     query = EMPTY_MODEL_FILTERS.query;
     authorUid = EMPTY_MODEL_FILTERS.authorUid;
-    localStatus = EMPTY_MODEL_FILTERS.localStatus;
   }
 </script>
 
 <section class="space-y-5" aria-label={t(locale, 'models.title')}>
-  <div class="atlas-card grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
-    <div class="sm:col-span-2">
+  <div class="atlas-card grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div>
       <label for="model-query" class="mb-1 block text-xs font-medium text-slate-600">
         {t(locale, 'models.searchLabel')}
       </label>
@@ -73,17 +67,6 @@
         {/each}
       </select>
     </div>
-    <div>
-      <label for="model-local" class="mb-1 block text-xs font-medium text-slate-600">
-        {t(locale, 'models.localLabel')}
-      </label>
-      <select id="model-local" class="atlas-input" bind:value={localStatus}>
-        <option value="">{t(locale, 'models.all')}</option>
-        {#each localOptions as status (status)}
-          <option value={status}>{t(locale, localStatusDescriptor(status).key)}</option>
-        {/each}
-      </select>
-    </div>
   </div>
 
   <div class="flex flex-wrap items-center gap-3 text-sm">
@@ -103,21 +86,18 @@
     </div>
   {:else}
     <div class="atlas-card overflow-x-auto">
-      <table class="w-full min-w-[760px] border-collapse text-left text-sm">
+      <table class="w-full min-w-[720px] border-collapse text-left text-sm">
         <thead class="bg-atlas-soft text-xs text-slate-600 uppercase">
           <tr>
             <th scope="col" class="px-3 py-2.5 font-semibold">{t(locale, 'models.thModel')}</th>
-            <th scope="col" class="px-3 py-2.5 font-semibold">{t(locale, 'models.thMarker')}</th>
             <th scope="col" class="px-3 py-2.5 font-semibold">{t(locale, 'models.thFile')}</th>
             <th scope="col" class="px-3 py-2.5 font-semibold">{t(locale, 'models.thHash')}</th>
-            <th scope="col" class="px-3 py-2.5 font-semibold">{t(locale, 'models.thLocal')}</th>
             <th scope="col" class="px-3 py-2.5 font-semibold">{t(locale, 'models.thUsages')}</th>
             <th scope="col" class="px-3 py-2.5 font-semibold">{t(locale, 'models.thActions')}</th>
           </tr>
         </thead>
         <tbody>
           {#each filtered as model (model.model_key)}
-            {@const local = localStatusDescriptor(model.local_status)}
             {@const civitaiHref = buildCivitaiSearchUrl(model.marker)}
             {@const isOpen = Boolean(expanded[model.model_key])}
             <tr id={`model-${encodeURIComponent(model.model_key)}`} class="border-t border-atlas-border align-top">
@@ -132,9 +112,8 @@
                   {t(locale, 'models.civitaiComputedNote')}
                 </p>
               </td>
-              <td class="px-3 py-3 font-mono text-xs break-all text-slate-700">{model.marker}</td>
               <td class="px-3 py-3 font-mono text-xs break-all text-slate-700">
-                {model.local_filename ?? t(locale, 'models.fileNone')}
+                {model.filename ?? t(locale, 'models.fileNone')}
               </td>
               <td class="px-3 py-3">
                 {#if model.sha256}
@@ -142,11 +121,6 @@
                 {:else}
                   <span class="text-xs text-slate-500">{t(locale, 'models.hashNone')}</span>
                 {/if}
-              </td>
-              <td class="px-3 py-3">
-                <span class={(['inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-xs font-medium whitespace-nowrap', toneClasses(local.tone)]).join(' ')}>
-                  <span aria-hidden="true">{local.glyph}</span>{t(locale, local.key)}
-                </span>
               </td>
               <td class="px-3 py-3 text-sm tabular-nums text-slate-800">{model.usages.length}</td>
               <td class="px-3 py-3">
@@ -172,7 +146,7 @@
             </tr>
             {#if isOpen}
               <tr id={`usages-${model.model_key}`} class="border-t border-atlas-border bg-atlas-soft/40">
-                <td colspan="7" class="px-3 py-3">
+                <td colspan="5" class="px-3 py-3">
                   <ul class="space-y-2">
                     {#each model.usages as usage (`${usage.author_uid}:${usage.article_id}:${usage.image_id}:${usage.stack_order}:${usage.source_node_id ?? ''}`)}
                       {@const weights = describeWeights(usage.strength_model, usage.strength_clip, locale)}

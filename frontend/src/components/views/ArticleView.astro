@@ -36,8 +36,7 @@ for (const model of modelRows) {
   modelMinis[model.model_key] = {
     model_key: model.model_key,
     marker: model.marker,
-    local_status: model.local_status,
-    local_filename: model.local_filename,
+    filename: model.filename,
     sha256: model.sha256,
   };
 }
@@ -104,7 +103,7 @@ const pathWithoutLocale = `articles/${detail.author_uid}/${detail.article_id}/`;
       <div>
         <h2 id="gallery-heading" class="text-xl font-semibold text-slate-900">{t('detail.galleryTitle')}</h2>
         <p class="mt-1 text-sm text-slate-600">
-          {t('detail.gallerySummary', { images: detail.image_count, workflows: detail.workflow_image_count })}
+          {t('detail.gallerySummary', { images: detail.image_count })}
         </p>
       </div>
       <ImageGallery
