@@ -127,13 +127,22 @@
       </div>
       <div class="flex min-h-0 flex-1 items-center justify-center overflow-auto bg-atlas-soft p-3">
         {#if previewPath}
-          <img
-            src={withBase(previewPath)}
-            alt={t(locale, 'image.alt', { title, index: index + 1 })}
-            width={displayWidth}
-            height={displayHeight}
-            class="max-h-[70vh] w-auto max-w-full rounded-md object-contain"
-          />
+          <a
+            href={current.original_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={t(locale, 'lightbox.original')}
+            aria-label={t(locale, 'lightbox.original')}
+            class="block cursor-pointer"
+          >
+            <img
+              src={withBase(previewPath)}
+              alt={t(locale, 'image.alt', { title, index: index + 1 })}
+              width={displayWidth}
+              height={displayHeight}
+              class="max-h-[70vh] w-auto max-w-full rounded-md object-contain"
+            />
+          </a>
         {:else}
           <p class="p-8 text-sm text-atlas-faint">{t(locale, 'detail.noDerivative')}</p>
         {/if}

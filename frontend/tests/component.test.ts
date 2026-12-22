@@ -121,6 +121,11 @@ describe('Lightbox', () => {
     const img = dialog.querySelector('img');
     expect(img?.getAttribute('src')).toContain('media/preview/img_a.webp');
     expect(img?.getAttribute('alt')).toContain('Synthetic Column');
+    const imageLink = img?.closest('a');
+    expect(imageLink?.getAttribute('href')).toBe('https://example.invalid/img_a.png');
+    expect(imageLink?.getAttribute('target')).toBe('_blank');
+    expect(imageLink?.getAttribute('rel')).toContain('noopener');
+    expect(imageLink?.getAttribute('rel')).toContain('noreferrer');
 
     await fireEvent.click(screen.getByRole('button', { name: '下一张' }));
     expect(container.textContent).toContain('第 2 / 2 张');
