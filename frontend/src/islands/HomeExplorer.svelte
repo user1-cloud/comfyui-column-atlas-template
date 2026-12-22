@@ -105,12 +105,26 @@
       for="home-only-workflow"
       class="flex h-9 cursor-pointer items-center gap-2 text-sm font-medium whitespace-nowrap text-atlas-body select-none"
     >
-      <input
-        id="home-only-workflow"
-        type="checkbox"
-        class="atlas-checkbox"
-        bind:checked={onlyWorkflow}
-      />
+      <span class="relative inline-flex shrink-0 items-center justify-center">
+        <input
+          id="home-only-workflow"
+          type="checkbox"
+          class="atlas-checkbox peer"
+          bind:checked={onlyWorkflow}
+        />
+        <svg
+          class="pointer-events-none absolute h-3 w-3 text-atlas-on-accent opacity-0 transition-opacity peer-checked:opacity-100"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="3.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M20 6 9 17l-5-5" />
+        </svg>
+      </span>
       <span>{t(locale, 'home.onlyWorkflow')}</span>
     </label>
     <button type="button" class="atlas-btn h-9" onclick={clearFilters} disabled={!hasFilters}>
