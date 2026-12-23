@@ -67,7 +67,7 @@
           <p class="text-xs text-atlas-faint">{t(locale, 'detail.originalNote')}</p>
         </div>
 
-        <div class="space-y-4">
+        <div class="min-w-0 space-y-4">
           <section aria-label={t(locale, 'detail.promptTitle')}>
             <h4 class="mb-2 text-sm font-semibold text-atlas-ink">{t(locale, 'detail.promptTitle')}</h4>
             {#if image.prompt_entries.length > 0}

@@ -26,7 +26,7 @@
   const civitaiHref = $derived(buildCivitaiSearchUrl(marker, sha256));
 </script>
 
-<article class="rounded-md border border-atlas-border bg-atlas-soft/50 px-3 py-2.5" aria-label={marker}>
+<article class="min-w-0 rounded-md border border-atlas-border bg-atlas-soft/50 px-3 py-2.5" aria-label={marker}>
   <div class="flex flex-wrap items-start justify-between gap-x-2 gap-y-0.5">
     <div class="min-w-0">
       <h4 class="text-sm leading-snug font-semibold break-all text-atlas-ink">{marker}</h4>
@@ -61,7 +61,7 @@
     {/if}
   </div>
   {#if sha256}
-    <div class="mt-1.5">
+    <div class="mt-2 min-w-0">
       <TextDisclosure label={t(locale, 'models.thHash')} text={sha256} {locale} />
     </div>
   {/if}
