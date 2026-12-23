@@ -18,20 +18,36 @@
   let { locale, defaultLocale, title, images, models }: Props = $props();
   let activeIndex = $state<number | null>(null);
 
-  // 桌面上图片不再固定不动：卡片滚动时，图片的屏幕纵坐标由滚动进度
-  // 经分段 Hermite 平滑曲线插值得到——以约 14% 的滚动速度从视口中下部
-  // 缓慢上漂到中上部，首尾缓入缓出并自然衔接普通滚动。
+  // 桌面上卡片滚动时，图片的屏幕纵坐标由滚动位置经分段 Hermite 平滑曲线
+  // 插值得到：以约 14% 的滚动速度从视口中下部缓慢上漂到中上部，首尾缓入
+  // 缓出并自然衔接普通滚动。
+  //
+  // 动画完全交给 CSS 滚动驱动动画（animation-timeline: scroll(root)），
+  // 在合成器线程与滚动位置同帧更新，不会出现 JS 跟随滚动的位置滞后，
+  // 停下即停；JS 只负责按布局测量每张卡片的区间与位移量。
   const DRIFT_SPEED = 0.14; // 缓慢漂移时相对滚动的速度
   const BLEND = 0.16; // 首尾缓入、缓出段在全程中的占比
-  const EDGE_TOP = 80; // 避开吸顶导航（5rem）
+  const EDGE_TOP = 80; // 漂移时图片顶端至少离视口顶部这么远（避开吸顶导航）
   const EDGE_BOTTOM = 16;
+  const CELL_BOTTOM_GAP = 16; // 卡片内底部留白（grid p-4）
+  const MIN_DRIFT = 24; // 屏幕漂移距离太小就不做动画
   const DESKTOP_QUERY = '(min-width: 64rem)';
   const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
-  const CURVE_SLOPE = 1 / (1 - BLEND); // 中段 offset 对归一路程的斜率
-  const ROOM_RATIO = (1 - DRIFT_SPEED) * (1 - BLEND); // 可用余量占整段滚动距离的比例
+  const CURVE_SLOPE = 1 / (1 - BLEND); // 中段位移对归一路程的斜率
+  const SLOW_RATIO = 1 - DRIFT_SPEED; // 中段屏幕速度 = 滚动速度 × SLOW_RATIO
+  // 屏幕漂移量 D 与块位移量 shift 的比例：中段 offset 斜率 = shift·CURVE_SLOPE/(D+shift) = SLOW_RATIO
+  const SHIFT_PER_DRIFT = SLOW_RATIO / (CURVE_SLOPE - SLOW_RATIO);
+  const DRIFT_PER_ROOM = 1 / SHIFT_PER_DRIFT; // shift ≤ room 时的最大漂移量
+
+  // 注意：animation-timeline / animation-range 写在内联 style 上而不是组件 CSS 里，
+  // 因为构建期的 CSS 压缩器会把 animation-timeline 合并回 animation 简写，
+  // 而浏览器不接受简写里带 scroll(root)，会导致整条动画声明失效。
+  const VAR_SHIFT = '--gallery-shift';
+  const DRIFT_CLASS = 'gallery-drift-on';
 
   let figures: (HTMLElement | undefined)[] = [];
   let pins: (HTMLElement | undefined)[] = [];
+  let metas: ({ key: string; minRoom: number } | undefined)[] = [];
   let frame = 0;
 
   function trackFigure(index: number) {
@@ -46,70 +62,116 @@
     };
   }
 
-  function clamp01(value: number): number {
-    return value < 0 ? 0 : value > 1 ? 1 : value;
+  function mediaMatches(query: string): boolean {
+    return typeof window.matchMedia === 'function' && window.matchMedia(query).matches;
   }
 
-  // 归一路程 u∈[0,1] → 位移比例 F(u)。
-  // 首尾段为二次缓入缓出（斜率 0→CURVE_SLOPE 与 CURVE_SLOPE→0），中段斜率恒定，
-  // 因此屏幕位置对滚动是一阶连续（C1）的，且全程单调向上、不回头、不顿挫。
-  function curve(u: number): number {
-    if (u <= 0) return 0;
-    if (u >= 1) return 1;
-    if (u < BLEND) return (CURVE_SLOPE * u * u) / (2 * BLEND);
-    if (u <= 1 - BLEND) return CURVE_SLOPE * (BLEND / 2 + (u - BLEND));
-    const rest = 1 - u;
-    return 1 - (CURVE_SLOPE * rest * rest) / (2 * BLEND);
+  function supportsScrollTimeline(): boolean {
+    return (
+      typeof CSS !== 'undefined' &&
+      typeof CSS.supports === 'function' &&
+      CSS.supports('animation-timeline: scroll()')
+    );
+  }
+
+  function readTranslateY(el: HTMLElement): number {
+    try {
+      const value = getComputedStyle(el).transform;
+      if (!value || value === 'none') return 0;
+      return new DOMMatrixReadOnly(value).m42 || 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  function clearDrift(pin: HTMLElement): void {
+    if (pin.classList.contains(DRIFT_CLASS)) pin.classList.remove(DRIFT_CLASS);
+    pin.style.removeProperty('animation-timeline');
+    pin.style.removeProperty('animation-range-start');
+    pin.style.removeProperty('animation-range-end');
+    pin.style.removeProperty(VAR_SHIFT);
   }
 
   function updateGallery(): void {
     frame = 0;
     if (typeof window === 'undefined') return;
-    const matches =
-      typeof window.matchMedia === 'function'
-        ? (query: string) => window.matchMedia(query).matches
-        : () => false;
-    const animate = matches(DESKTOP_QUERY) && !matches(REDUCED_MOTION_QUERY);
+    const animate =
+      mediaMatches(DESKTOP_QUERY) && !mediaMatches(REDUCED_MOTION_QUERY) && supportsScrollTimeline();
+
+    if (!animate) {
+      for (const pin of pins) if (pin) clearDrift(pin);
+      return;
+    }
+
     const viewport = window.innerHeight;
     const scrollY = window.scrollY || 0;
 
-    for (const pin of pins) {
-      if (!pin) continue;
-      if (!animate) {
-        if (pin.style.transform) pin.style.transform = '';
-        continue;
-      }
+    pins.forEach((pin, index) => {
+      if (!pin) return;
       const cell = pin.parentElement;
       const media = pin.querySelector<HTMLElement>('[data-gallery-media]');
-      if (!cell || !media) continue;
+      if (!cell || !media) {
+        clearDrift(pin);
+        return;
+      }
 
+      // 图片占位未就绪（无尺寸）时不启用
       const imgHeight = media.offsetHeight;
       const pinHeight = pin.offsetHeight;
-      const cellRect = cell.getBoundingClientRect();
-      const room = cellRect.height - pinHeight;
-      if (imgHeight <= 0 || pinHeight <= 0 || room <= 24) {
-        if (pin.style.transform) pin.style.transform = '';
-        continue;
+      if (imgHeight <= 0 || pinHeight <= 0) {
+        clearDrift(pin);
+        return;
       }
 
-      const trip = room / ROOM_RATIO; // 缓漂段的滚动路程
-      const fullDrift = trip - room;
-      const maxDrift = Math.min(
-        viewport - 2 * EDGE_BOTTOM + imgHeight - 2 * pinHeight,
-        viewport - imgHeight - 2 * EDGE_TOP,
-      );
-      const drift = Math.min(fullDrift, maxDrift);
-      if (drift <= 16) {
-        if (pin.style.transform) pin.style.transform = '';
-        continue;
+      const cellRect = cell.getBoundingClientRect();
+      const pinRect = pin.getBoundingClientRect();
+      // 当前位移（CSS 动画可能正在应用）不影响自然布局位置，需要减掉
+      const currentTy = readTranslateY(pin);
+      const pinTopInCell = pinRect.top - cellRect.top - currentTy;
+      const room = cellRect.height - pinTopInCell - pinHeight - CELL_BOTTOM_GAP;
+
+      // 同一宽度/视口高度下只记录出现过的最小余量：
+      // 展开右侧提示词卡片只会让 room 变大，不应让图片突然跳位；收起后回到原值。
+      const key = `${Math.round(cellRect.width)}|${viewport}`;
+      let meta = metas[index];
+      if (!meta || meta.key !== key) {
+        meta = { key, minRoom: room };
+        metas[index] = meta;
+      } else if (room < meta.minRoom) {
+        meta.minRoom = room;
       }
-      const offsetRoom = trip - drift;
-      const startTop = viewport / 2 + drift / 2 - imgHeight / 2; // 缓漂开始时块顶的屏幕位置
-      const startScroll = cellRect.top + scrollY - startTop;
-      const u = clamp01((scrollY - startScroll) / trip);
-      const offset = u >= 1 ? offsetRoom : offsetRoom * curve(u);
-      pin.style.transform = offset > 0.01 ? `translate3d(0, ${offset.toFixed(2)}px, 0)` : '';
-    }
+      const usableRoom = meta.minRoom;
+
+      // 屏幕漂移距离 D 的上限：漂移全程图片（及块底）不出视口阅读带
+      const maxDrift = Math.min(
+        viewport - imgHeight - 2 * EDGE_TOP,
+        viewport - 2 * pinHeight + imgHeight - 2 * EDGE_BOTTOM,
+      );
+      // shift ≤ usableRoom 给出 D 的第二个上限，保证图片始终留在卡片内
+      const drift = Math.min(maxDrift, usableRoom * DRIFT_PER_ROOM);
+      if (!(drift >= MIN_DRIFT)) {
+        clearDrift(pin);
+        return;
+      }
+
+      const shift = drift * SHIFT_PER_DRIFT; // 块的最大位移，≤ usableRoom
+      const travel = drift + shift; // 漂移段对应的滚动路程
+      // 漂移开始/结束时图片中心对称分布在视口中心两侧
+      const startPinTop = viewport / 2 + drift / 2 - imgHeight / 2;
+      const docTop = cellRect.top + scrollY + pinTopInCell;
+      const startScroll = docTop - startPinTop;
+      if (startScroll < 0) {
+        // 页面最顶部就已越过漂移窗口：保持自然滚动，避免一进页面就错位
+        clearDrift(pin);
+        return;
+      }
+
+      pin.style.setProperty('animation-timeline', 'scroll(root block)');
+      pin.style.setProperty('animation-range-start', `${startScroll.toFixed(2)}px`);
+      pin.style.setProperty('animation-range-end', `${(startScroll + travel).toFixed(2)}px`);
+      pin.style.setProperty(VAR_SHIFT, `${shift.toFixed(2)}px`);
+      if (!pin.classList.contains(DRIFT_CLASS)) pin.classList.add(DRIFT_CLASS);
+    });
   }
 
   function requestUpdate(): void {
@@ -118,18 +180,25 @@
   }
 
   onMount(() => {
-    updateGallery();
-    window.addEventListener('scroll', requestUpdate, { passive: true });
+    requestUpdate();
     window.addEventListener('resize', requestUpdate);
+    window.addEventListener('load', requestUpdate);
+
     let observer: ResizeObserver | null = null;
     if (typeof ResizeObserver !== 'undefined') {
       observer = new ResizeObserver(requestUpdate);
       for (const figure of figures) if (figure) observer.observe(figure);
-      for (const pin of pins) if (pin) observer.observe(pin);
+      for (const pin of pins) {
+        if (!pin) continue;
+        observer.observe(pin);
+        if (pin.parentElement) observer.observe(pin.parentElement);
+      }
     }
+    if (document.fonts?.ready) void document.fonts.ready.then(requestUpdate);
+
     return () => {
-      window.removeEventListener('scroll', requestUpdate);
       window.removeEventListener('resize', requestUpdate);
+      window.removeEventListener('load', requestUpdate);
       observer?.disconnect();
       if (frame) cancelAnimationFrame(frame);
     };
@@ -149,7 +218,7 @@
 
       <div class="grid gap-4 p-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start">
         <div class="min-w-0 lg:self-stretch">
-          <div class="gallery-pin space-y-2" {@attach trackPin(i)}>
+          <div class="gallery-pin gallery-drift-on space-y-2" {@attach trackPin(i)}>
             {#if shown}
               <button
                 type="button"
@@ -265,6 +334,35 @@
 <style>
   .gallery-pin {
     will-change: transform;
+  }
+
+  /* 分段二次 Hermite（C1）：0→16% 缓入（y=x²）、16%→84% 匀速、84%→100% 缓出（y=2x−x²），
+     与 JS 里 curve() 的数学定义一致。位移量由每张卡片自己的 --gallery-shift 决定。 */
+  @keyframes gallery-drift {
+    0% {
+      transform: translateY(0);
+      animation-timing-function: cubic-bezier(0.3333, 0, 0.6667, 0.3333);
+    }
+    16% {
+      transform: translateY(calc(var(--gallery-shift, 0px) * 0.095238));
+      animation-timing-function: linear;
+    }
+    84% {
+      transform: translateY(calc(var(--gallery-shift, 0px) * 0.904762));
+      animation-timing-function: cubic-bezier(0.3333, 0.6667, 0.6667, 1);
+    }
+    100% {
+      transform: translateY(var(--gallery-shift, 0px));
+    }
+  }
+
+  @media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: scroll()) {
+      /* 时间轴、区间与位移量由 JS 写入内联样式（见 updateGallery 的注释） */
+      .gallery-pin.gallery-drift-on {
+        animation: gallery-drift linear both;
+      }
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
