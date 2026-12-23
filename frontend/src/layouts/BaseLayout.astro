@@ -5,6 +5,7 @@ import SiteFooter from '@/components/SiteFooter.astro';
 import { getMessages } from '@/i18n';
 import { localizedUrl } from '@/lib/paths';
 import { getSiteDir, loadBuildInfo, loadManifest } from '@/lib/data';
+import { detectGithubRepo } from '@/lib/changelog';
 
 interface Props {
   locale: string;
@@ -30,6 +31,8 @@ const siteTitle = manifest.site.title;
 const defaultLocale = manifest.site.default_locale;
 const locales = manifest.site.locales;
 const templateVersion = buildInfo?.template_version ?? null;
+const githubRepo = detectGithubRepo(siteDir);
+const githubUrl = githubRepo ? `https://github.com/${githubRepo}` : null;
 
 const t = getMessages(locale);
 const canonical = localizedUrl(locale, defaultLocale, pathWithoutLocale);
@@ -89,6 +92,7 @@ const favicon =
       pathWithoutLocale={pathWithoutLocale}
       title={siteTitle}
       current={current}
+      githubUrl={githubUrl}
     />
     <main id="main" class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
       <slot />

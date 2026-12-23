@@ -7,6 +7,7 @@ const messages: Record<keyof typeof zhCN, string> = {
   'nav.about': 'About',
   'nav.primaryLabel': 'Primary navigation',
   'nav.skipToContent': 'Skip to content',
+  'nav.github': 'GitHub repository',
 
   'rail.label': 'On this page',
   'rail.jumpTo': 'Jump to item {index} of {total}: {label}',

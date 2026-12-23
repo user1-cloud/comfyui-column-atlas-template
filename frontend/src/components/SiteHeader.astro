@@ -2,6 +2,7 @@
 import Navigation from './Navigation.astro';
 import LocaleSwitch from './LocaleSwitch.astro';
 import ThemeToggle from './ThemeToggle.astro';
+import GitHubLink from './GitHubLink.astro';
 import { localizedUrl } from '@/lib/paths';
 
 interface Props {
@@ -11,9 +12,10 @@ interface Props {
   pathWithoutLocale?: string;
   title: string;
   current: 'home' | 'models' | 'changelog' | 'about' | 'article';
+  githubUrl?: string | null;
 }
 
-const { locale, defaultLocale, locales, pathWithoutLocale = '', title, current } = Astro.props;
+const { locale, defaultLocale, locales, pathWithoutLocale = '', title, current, githubUrl } = Astro.props;
 ---
 
 <header class="sticky top-0 z-30 border-b border-atlas-border bg-atlas-surface/95 backdrop-blur">
@@ -30,6 +32,7 @@ const { locale, defaultLocale, locales, pathWithoutLocale = '', title, current }
     <div class="ml-auto flex items-center gap-2">
       <LocaleSwitch locale={locale} defaultLocale={defaultLocale} locales={locales} pathWithoutLocale={pathWithoutLocale} />
       <ThemeToggle locale={locale} />
+      {githubUrl && <GitHubLink locale={locale} href={githubUrl} />}
     </div>
   </div>
 </header>

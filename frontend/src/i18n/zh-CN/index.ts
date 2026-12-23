@@ -5,6 +5,7 @@ const messages = {
   'nav.about': '关于',
   'nav.primaryLabel': '主导航',
   'nav.skipToContent': '跳到正文',
+  'nav.github': 'GitHub 仓库',
 
   'rail.label': '页面导览',
   'rail.jumpTo': '跳转到第 {index} / {total} 项：{label}',
