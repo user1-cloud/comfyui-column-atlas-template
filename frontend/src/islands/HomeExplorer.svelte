@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import SelectMenu from '@/components/SelectMenu.svelte';
   import PageRail from './PageRail.svelte';
-  import { t, formatDate } from '@/i18n';
+  import { t, formatDate, FALLBACK_TIME_ZONE } from '@/i18n';
   import { filterArticles } from '@/lib/filter';
   import { articlePathWithoutLocale, localizedUrl, withBase } from '@/lib/paths';
   import { groupByMonth } from '@/lib/rail';
@@ -24,6 +24,12 @@
   let onlyWorkflow = $state(true);
   let index = $state<SearchIndex | null>(null);
   let searchState = $state<'loading' | 'ready' | 'error'>('loading');
+  // 静态 HTML 先按固定回退时区渲染（与构建机器无关）；挂载后改为访客本机时区。
+  let timeZone = $state<string | undefined>(FALLBACK_TIME_ZONE);
+
+  onMount(() => {
+    timeZone = undefined;
+  });
 
   onMount(async () => {
     try {
@@ -67,8 +73,10 @@
     onlyWorkflow = true;
   }
 
-  // 首页按发布时间所在的月份分段，侧边导览随之跳转。
-  const monthGroups = $derived(groupByMonth(filtered, (card) => card.published_at, locale));
+  // 首页按发布时间所在的月份分段（跟随访客本机时区），侧边导览随之跳转。
+  const monthGroups = $derived(
+    groupByMonth(filtered, (card) => card.published_at, locale, timeZone),
+  );
   const railItems = $derived(
     monthGroups.map((group) => ({
       id: group.id,
@@ -210,7 +218,7 @@
                     {card.author_name} · {t(locale, 'detail.uid', { uid: card.author_uid })}
                   </p>
                   {#if card.published_at}
-                    <p class="text-xs text-atlas-faint">{t(locale, 'home.published', { date: formatDate(locale, card.published_at) })}</p>
+                    <p class="text-xs text-atlas-faint">{t(locale, 'home.published', { date: formatDate(locale, card.published_at, timeZone) })}</p>
                   {/if}
                   <div class="mt-auto flex flex-wrap gap-1.5 pt-2">
                     <span class="atlas-chip">

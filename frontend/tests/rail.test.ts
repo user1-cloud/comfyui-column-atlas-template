@@ -33,6 +33,22 @@ describe('page rail grouping', () => {
     expect(monthLabel('en', date)).toBe('March 2026');
   });
 
+  it('pins month keys and labels to an explicit time zone', () => {
+    // 2026-11-30 17:00 UTC is already 2026-12-01 01:00 in Shanghai.
+    const date = new Date('2026-11-30T17:00:00Z');
+    expect(monthKey(date, 'UTC')).toBe('2026-11');
+    expect(monthKey(date, 'Asia/Shanghai')).toBe('2026-12');
+    expect(monthLabel('zh-CN', date, 'Asia/Shanghai')).toContain('12月');
+    expect(monthLabel('zh-CN', date, 'UTC')).toContain('11月');
+    const buckets = groupByMonth(
+      [{ id: 'late', date: '2026-11-30T17:00:00Z' }],
+      (item) => item.date,
+      'zh-CN',
+      'Asia/Shanghai',
+    );
+    expect(buckets.map((bucket) => bucket.key)).toEqual(['2026-12']);
+  });
+
   it('groups models by initial, sorting letters A–Z and symbols last', () => {
     expect(modelInitial('anima_x')).toBe('A');
     expect(modelInitial('  krea2_Y')).toBe('K');

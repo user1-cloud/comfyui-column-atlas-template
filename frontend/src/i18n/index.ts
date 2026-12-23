@@ -98,7 +98,35 @@ export function intlLocale(locale: string): string {
   return intlLocaleMap[locale] ?? locale;
 }
 
-export function formatDate(locale: string, iso: string | null | undefined): string {
+/**
+ * Time zone used when timestamps are rendered into static HTML at build time.
+ * It is only the pre-hydration / no-JS fallback: the browser re-renders every
+ * timestamp in the visitor's own time zone, and pinning the build zone keeps
+ * the generated HTML identical no matter which machine ran the build.
+ */
+export const FALLBACK_TIME_ZONE = 'Asia/Shanghai';
+
+/** Split a catalog message around one placeholder: "发布于 {date}" → ["发布于 ", ""]. */
+export function splitPlaceholder(
+  locale: string,
+  key: MessageKey,
+  name = 'date',
+): [string, string] {
+  const template = getMessages(locale)[key];
+  const marker = `{${name}}`;
+  const index = template.indexOf(marker);
+  if (index < 0) {
+    throw new Error(`Missing i18n parameter "${name}" for key ${key}`);
+  }
+  return [template.slice(0, index), template.slice(index + marker.length)];
+}
+
+/** `timeZone` omitted → the runtime's own zone (the browser's, on the client). */
+export function formatDate(
+  locale: string,
+  iso: string | null | undefined,
+  timeZone?: string,
+): string {
   if (!iso) return '';
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
@@ -106,10 +134,16 @@ export function formatDate(locale: string, iso: string | null | undefined): stri
     year: 'numeric',
     month: 'short',
     day: 'numeric',
+    ...(timeZone ? { timeZone } : {}),
   }).format(date);
 }
 
-export function formatDateTime(locale: string, iso: string | null | undefined): string {
+/** `timeZone` omitted → the runtime's own zone (the browser's, on the client). */
+export function formatDateTime(
+  locale: string,
+  iso: string | null | undefined,
+  timeZone?: string,
+): string {
   if (!iso) return '';
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
@@ -119,6 +153,7 @@ export function formatDateTime(locale: string, iso: string | null | undefined): 
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
+    ...(timeZone ? { timeZone } : {}),
   }).format(date);
 }
 

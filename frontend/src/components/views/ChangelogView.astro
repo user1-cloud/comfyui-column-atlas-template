@@ -1,10 +1,9 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import PageRail from '@/islands/PageRail.svelte';
-import { createTranslator, formatDateTime } from '@/i18n';
+import ChangelogBoard from '@/islands/ChangelogBoard.svelte';
+import { createTranslator } from '@/i18n';
 import { loadChangelog } from '@/lib/changelog';
 import { getSiteDir, loadManifest } from '@/lib/data';
-import { groupByMonth, type RailItem } from '@/lib/rail';
 
 interface Props {
   locale?: string;
@@ -17,18 +16,6 @@ const locale = props.locale ?? manifest.site.default_locale;
 const t = createTranslator(locale);
 
 const changelog = await loadChangelog(siteDir);
-// 更新日志按“版本发布 + 提交所在月份”切分。
-const commitGroups = groupByMonth(changelog.commits, (commit) => commit.date, locale);
-const railItems: RailItem[] = [
-  ...(changelog.releases.length > 0
-    ? [{ id: 'changelog-releases', label: t('changelog.releases') }]
-    : []),
-  ...commitGroups.map((group) => ({
-    id: group.id,
-    label: group.label,
-    hint: t('changelog.groupCount', { count: group.items.length }),
-  })),
-];
 const pageTitle = t('meta.changelogTitle', { site: manifest.site.title });
 const description = t('meta.descriptionChangelog', { site: manifest.site.title });
 ---
@@ -55,67 +42,12 @@ const description = t('meta.descriptionChangelog', { site: manifest.site.title }
       )}
     </section>
 
-    {changelog.releases.length > 0 && (
-      <section id="changelog-releases" class="scroll-mt-24 space-y-3">
-        <h2 class="text-lg font-semibold text-atlas-ink">{t('changelog.releases')}</h2>
-        <ul class="atlas-card divide-y divide-atlas-border">
-          {changelog.releases.map((release) => (
-            <li class="flex flex-wrap items-baseline justify-between gap-2 px-4 py-3 text-sm">
-              <a href={release.url} target="_blank" rel="noopener noreferrer" class="font-medium">
-                {release.name || release.tag}
-              </a>
-              {release.date && (
-                <span class="text-xs text-atlas-faint">{formatDateTime(locale, release.date)}</span>
-              )}
-            </li>
-          ))}
-        </ul>
-      </section>
-    )}
-
-    {changelog.unavailable && (
-      <div class="atlas-card p-6 text-sm text-atlas-muted">{t('changelog.unavailable')}</div>
-    )}
-
-    {changelog.commits.length > 0 && (
-      <div class="space-y-6">
-        {commitGroups.map((group) => (
-          <section id={group.id} class="scroll-mt-24 space-y-3">
-            <div class="flex items-baseline gap-2">
-              <h2 class="text-sm font-semibold text-atlas-ink-soft">{group.label}</h2>
-              <span class="text-xs text-atlas-faint">
-                {t('changelog.groupCount', { count: group.items.length })}
-              </span>
-            </div>
-            <ol class="atlas-card divide-y divide-atlas-border">
-              {group.items.map((commit) => (
-                <li class="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-3 text-sm">
-                  <time class="shrink-0 text-xs text-atlas-faint" datetime={commit.date}>
-                    {formatDateTime(locale, commit.date)}
-                  </time>
-                  <a
-                    href={commit.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="min-w-0 font-medium text-atlas-ink"
-                    aria-label={t('changelog.commitLabel', { sha: commit.sha.slice(0, 7) })}
-                  >
-                    {commit.message}
-                  </a>
-                  <span class="text-xs text-atlas-faint">
-                    {commit.author} · {commit.sha.slice(0, 7)}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </section>
-        ))}
-      </div>
-    )}
-
-    {!changelog.unavailable && changelog.commits.length === 0 && changelog.releases.length === 0 && (
-      <div class="atlas-card p-6 text-sm text-atlas-muted">{t('changelog.empty')}</div>
-    )}
+    <ChangelogBoard
+      client:load
+      {locale}
+      commits={changelog.commits}
+      releases={changelog.releases}
+      unavailable={changelog.unavailable}
+    />
   </div>
-  <PageRail client:load items={railItems} locale={locale} />
 </BaseLayout>

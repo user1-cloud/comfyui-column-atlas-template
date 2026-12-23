@@ -2,7 +2,7 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import ImageGallery from '@/islands/ImageGallery.svelte';
 import PageRail from '@/islands/PageRail.svelte';
-import { createTranslator, formatDate } from '@/i18n';
+import { createTranslator, formatDate, FALLBACK_TIME_ZONE, splitPlaceholder } from '@/i18n';
 import { localizedUrl } from '@/lib/paths';
 import type { ModelMini } from '@/types/data';
 import type { RailItem } from '@/lib/rail';
@@ -46,6 +46,8 @@ for (const model of modelRows) {
 const pageTitle = t('meta.articleTitle', { title: detail.title, site: manifest.site.title });
 const description = t('meta.descriptionArticle', { title: detail.title });
 const pathWithoutLocale = `articles/${detail.author_uid}/${detail.article_id}/`;
+const [publishedBefore, publishedAfter] = splitPlaceholder(locale, 'detail.published');
+const [updatedBefore, updatedAfter] = splitPlaceholder(locale, 'detail.updated');
 
 // 文章内按图片切分：每个圆点对应图库里的一张图片。
 const railItems: RailItem[] = detail.images.map((image) => ({
@@ -88,13 +90,13 @@ const railItems: RailItem[] = detail.images.map((image) => ({
         {detail.published_at && (
           <div class="flex items-center gap-1.5">
             <dt class="sr-only">{t('detail.published', { date: '' })}</dt>
-            <dd>{t('detail.published', { date: formatDate(locale, detail.published_at) })}</dd>
+            <dd>{publishedBefore}<time datetime={detail.published_at} data-local-format="date">{formatDate(locale, detail.published_at, FALLBACK_TIME_ZONE)}</time>{publishedAfter}</dd>
           </div>
         )}
         {detail.updated_at && (
           <div class="flex items-center gap-1.5">
             <dt class="sr-only">{t('detail.updated', { date: '' })}</dt>
-            <dd>{t('detail.updated', { date: formatDate(locale, detail.updated_at) })}</dd>
+            <dd>{updatedBefore}<time datetime={detail.updated_at} data-local-format="date">{formatDate(locale, detail.updated_at, FALLBACK_TIME_ZONE)}</time>{updatedAfter}</dd>
           </div>
         )}
       </dl>

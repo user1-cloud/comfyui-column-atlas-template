@@ -37,16 +37,30 @@ export function parseDateValue(value: string | null | undefined): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-/** Local calendar month key in YYYY-MM form. */
-export function monthKey(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+/**
+ * Calendar month key in YYYY-MM form.
+ * `timeZone` omitted → the runtime's own zone (the browser's, on the client).
+ */
+export function monthKey(date: Date, timeZone?: string): string {
+  if (!timeZone) {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+  }
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+  }).formatToParts(date);
+  const year = parts.find((part) => part.type === 'year')?.value ?? '';
+  const month = parts.find((part) => part.type === 'month')?.value ?? '';
+  return `${year}-${month}`;
 }
 
 /** Locale-aware month label, e.g. "2026年12月" / "December 2026". */
-export function monthLabel(locale: string, date: Date): string {
+export function monthLabel(locale: string, date: Date, timeZone?: string): string {
   return new Intl.DateTimeFormat(intlLocale(locale), {
     year: 'numeric',
     month: 'long',
+    ...(timeZone ? { timeZone } : {}),
   }).format(date);
 }
 
@@ -57,22 +71,24 @@ export function monthItemId(key: string): string {
 /**
  * Group items by calendar month, preserving the order in which months first appear.
  * Used by the home archive (articles) and the changelog (commits).
+ * `timeZone` omitted → the runtime's own zone, so browser-side grouping follows the visitor.
  */
 export function groupByMonth<T>(
   items: T[],
   getDate: (item: T) => string | null | undefined,
   locale: string,
+  timeZone?: string,
 ): MonthBucket<T>[] {
   const buckets = new Map<string, MonthBucket<T>>();
   for (const item of items) {
     const date = parseDateValue(getDate(item));
-    const key = date ? monthKey(date) : 'unknown';
+    const key = date ? monthKey(date, timeZone) : 'unknown';
     let bucket = buckets.get(key);
     if (!bucket) {
       bucket = {
         key,
         id: monthItemId(key),
-        label: date ? monthLabel(locale, date) : '—',
+        label: date ? monthLabel(locale, date, timeZone) : '—',
         items: [],
       };
       buckets.set(key, bucket);

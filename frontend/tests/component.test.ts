@@ -6,6 +6,7 @@ import Lightbox from '@/islands/Lightbox.svelte';
 import CopyButton from '@/islands/CopyButton.svelte';
 import ImageGallery from '@/islands/ImageGallery.svelte';
 import HomeExplorer from '@/islands/HomeExplorer.svelte';
+import ChangelogBoard from '@/islands/ChangelogBoard.svelte';
 import PageRail from '@/islands/PageRail.svelte';
 import SelectMenu from '@/components/SelectMenu.svelte';
 import type { ImageEntry } from '@/types/data';
@@ -158,6 +159,60 @@ describe('HomeExplorer', () => {
     expect(sourceLink?.className).toContain('z-10');
     expect(sourceLink?.getAttribute('target')).toBe('_blank');
     expect(container.querySelector('li.atlas-card img')?.closest('a')).toBeNull();
+  });
+});
+
+describe('ChangelogBoard', () => {
+  it('lists commits under month sections and renders their times as machine-readable <time>', () => {
+    const { container } = render(ChangelogBoard, {
+      props: {
+        locale: 'zh-CN',
+        unavailable: false,
+        releases: [
+          {
+            tag: 'v1.0.0',
+            name: 'First release',
+            date: '2026-12-20T10:00:00Z',
+            url: 'https://example.invalid/releases/v1.0.0',
+          },
+        ],
+        commits: [
+          {
+            sha: '1111111aaaaaaaa',
+            message: 'feat: second',
+            author: 'synthetic',
+            date: '2026-12-23T08:11:00Z',
+            url: 'https://example.invalid/commit/1',
+          },
+          {
+            sha: '2222222bbbbbbbb',
+            message: 'feat: first',
+            author: 'synthetic',
+            date: '2026-12-21T09:00:00Z',
+            url: 'https://example.invalid/commit/2',
+          },
+        ],
+      },
+    });
+    expect(container.querySelector('#changelog-releases')?.textContent).toContain('First release');
+    expect(container.textContent).toContain('feat: second');
+    expect(container.textContent).toContain('feat: first');
+    const times = Array.from(container.querySelectorAll('time[datetime]'));
+    expect(times.map((time) => time.getAttribute('datetime'))).toEqual([
+      '2026-12-20T10:00:00Z',
+      '2026-12-23T08:11:00Z',
+      '2026-12-21T09:00:00Z',
+    ]);
+    expect(container.textContent).toContain('2026年12月');
+    expect(container.querySelector('nav.page-rail')).toBeTruthy();
+  });
+
+  it('shows the unavailable hint without an empty state', () => {
+    const { container } = render(ChangelogBoard, {
+      props: { locale: 'zh-CN', unavailable: true, releases: [], commits: [] },
+    });
+    expect(container.textContent).toContain('暂时无法从 GitHub 获取更新记录');
+    expect(container.textContent).not.toContain('暂无更新记录');
   });
 });
 

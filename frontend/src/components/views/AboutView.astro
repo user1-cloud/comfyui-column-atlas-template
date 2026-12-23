@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import PageRail from '@/islands/PageRail.svelte';
-import { createTranslator, formatDateTime } from '@/i18n';
+import { createTranslator, formatDateTime, FALLBACK_TIME_ZONE, splitPlaceholder } from '@/i18n';
 import { renderMarkdownWithSections } from '@/lib/markdown';
 import {
   getSiteDir,
@@ -24,6 +24,7 @@ const aboutMarkdown = loadAboutMarkdown(siteDir, locale);
 const { html: aboutHtml, sections } = renderMarkdownWithSections(aboutMarkdown, 'about-section');
 const railItems = sections.map((section) => ({ id: section.id, label: section.label }));
 const buildInfo = loadBuildInfo(siteDir);
+const [generatedAtBefore, generatedAtAfter] = splitPlaceholder(locale, 'about.generatedAt');
 
 const pageTitle = t('meta.aboutTitle', { site: manifest.site.title });
 const description = t('meta.descriptionAbout', { site: manifest.site.title });
@@ -36,7 +37,7 @@ const description = t('meta.descriptionAbout', { site: manifest.site.title });
       {buildInfo && (
         <p class="text-xs text-atlas-faint">
           {t('about.templateVersion', { version: buildInfo.template_version })} ·
-          {t('about.generatedAt', { date: formatDateTime(locale, buildInfo.generated_at) })}
+          {generatedAtBefore}<time datetime={buildInfo.generated_at} data-local-format="datetime">{formatDateTime(locale, buildInfo.generated_at, FALLBACK_TIME_ZONE)}</time>{generatedAtAfter}
         </p>
       )}
     </section>

@@ -94,5 +94,11 @@ const favicon =
       <slot />
     </main>
     <SiteFooter locale={locale} defaultLocale={defaultLocale} templateVersion={templateVersion} />
+    <script>
+      import { localizeTimes } from '@/lib/local-time';
+
+      // 静态 HTML 里的时间以访客本机时区重新渲染，不依赖构建机器所在的时区。
+      localizeTimes();
+    </script>
   </body>
 </html>
