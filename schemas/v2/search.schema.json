@@ -26,6 +26,18 @@
           "title": "Models",
           "type": "array"
         },
+        "preview_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Preview Path"
+        },
         "published_at": {
           "anyOf": [
             {
@@ -41,18 +53,6 @@
         "text": {
           "title": "Text",
           "type": "string"
-        },
-        "thumbnail_path": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Thumbnail Path"
         },
         "title": {
           "title": "Title",
@@ -92,7 +92,7 @@
       "type": "string"
     },
     "schema_version": {
-      "default": "2.0.0",
+      "default": "2.1.0",
       "title": "Schema Version",
       "type": "string"
     }

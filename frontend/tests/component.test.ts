@@ -15,7 +15,6 @@ function makeImage(imageId: string, ordinal: number): ImageEntry {
     width: 640,
     height: 480,
     derivatives: {
-      thumbnail: { path: `media/thumb/${imageId}.webp`, width: 320, height: 240 },
       preview: { path: `media/preview/${imageId}.webp`, width: 640, height: 480 },
     },
     prompt_entries: [],
@@ -138,12 +137,9 @@ describe('Lightbox', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('renders nothing when index is null and falls back to the thumbnail when preview is missing', () => {
+  it('renders nothing when index is null and shows the empty hint when preview is missing', () => {
     const images = [makeImage('img_a', 0)];
-    images[0].derivatives = {
-      thumbnail: images[0].derivatives!.thumbnail,
-      preview: null,
-    };
+    images[0].derivatives = { preview: null };
     const closed = render(Lightbox, {
       props: { images, index: null, locale: 'en', title: 'Synthetic Column' },
     });
@@ -152,8 +148,7 @@ describe('Lightbox', () => {
     const opened = render(Lightbox, {
       props: { images, index: 0, locale: 'en', title: 'Synthetic Column' },
     });
-    expect(opened.container.querySelector('[role="dialog"] img')?.getAttribute('src')).toContain(
-      'media/thumb/img_a.webp',
-    );
+    expect(opened.container.querySelector('[role="dialog"] img')).toBeNull();
+    expect(opened.container.textContent).toContain('No preview available');
   });
 });

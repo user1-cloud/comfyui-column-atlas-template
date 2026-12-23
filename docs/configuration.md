@@ -24,12 +24,13 @@ sources:
     cookie_env: "BILIBILI_COOKIE" # 可选登录 Cookie 的环境变量名（不写入仓库）
     timeout_s: 20.0
     page_size: 30
+    max_images_per_article: 10   # 每个图文最多下载的图片数，超出不下载，优先保留含工作流的图
     api_base: "https://api.bilibili.com"
     web_base: "https://www.bilibili.com"
 
 paths:
   output_dir: "./data"           # 网页数据库与派生索引
-  media_dir: "./public/media"    # WebP 缩略图/预览图
+  media_dir: "./public/media"    # WebP 预览图
   cache_dir: "./.cache"          # 私有缓存（忽略）
   originals_dir: "./.originals"  # 原图库，按 SHA-256 存放（忽略）
   logs_dir: "./logs"             # 日志（忽略）
@@ -40,8 +41,7 @@ models:
   name_overrides: {}
 
 media:
-  thumbnail_max_width: 360
-  preview_max_width: 1440
+  image_max_width: 960
   webp_quality: 82
 
 privacy:
@@ -63,6 +63,7 @@ models:
 ## 配置项说明
 
 - `sources.bilibili.uids`：采集层要抓取的 B 站账号 UID 列表（字符串）。采集层会抓取该账号的全部动态：主页动态流（`/x/polymer/web-dynamic/v1/feed/space`，WBI 签名，覆盖投稿视频、cv 专栏、opus 图文、转发、纯文字等），并用 cv 专栏接口（`/x/space/wbi/article` + `/x/article/view`）与 opus 图文接口（`/x/polymer/web-dynamic/v1/opus/feed/space` + `/x/polymer/web-dynamic/v1/opus/detail`）补齐与去重；对应关系通过专栏记录里的 `opus_id` 去重，纯 opus 记录的 `article_id` 即其 `opus_id`。
+- `sources.bilibili.max_images_per_article`：单个图文/专栏/动态最多下载并收录的图片数（默认 10）。超过上限时只挑出上限张，优先保留开头字节疑似含 ComfyUI 工作流元数据的图片（`class_type`），其余按原始顺序补足；未选中的图片不会下载。
 - `sources.bilibili.cookie_env`：环境变量名；当该环境变量存在时，采集层把它作为 Cookie 请求头发送。Cookie 不会被写入任何配置、数据或日志。
 - `paths.output_dir`：`data/`，既是网页数据库（`articles/<uid>/<id>.json`、`authors.json`），也存放 `atlas publish` 派生的索引。
 - `paths.media_dir`、`media.*`：WebP 派生图输出目录与尺寸/质量参数。
@@ -95,6 +96,6 @@ YAML 中也可使用 `${VAR}` / `${VAR:-default}` 展开；未设置且无默认
 ## 校验
 
 - `schema_version` 主版本必须为 `2`；旧版 `1.x` 配置（含 `sources.local`、`state_dir`、`update`）会被拒绝，请按 docs/migration.md 调整。
-- `media.thumbnail_max_width` 16–4096，`preview_max_width` 64–8192，`webp_quality` 1–100。
+- `media.image_max_width` 64–8192（单张 WebP 的最大宽度，默认 960），`webp_quality` 1–100。
 - `site.locales` 自动去重，`default_locale` 必须在其中，`site.base` 自动补全首尾 `/`。
 - 未知字段会被拒绝加载。

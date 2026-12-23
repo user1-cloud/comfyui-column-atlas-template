@@ -102,7 +102,7 @@ def test_init_site_creates_repo_skeleton_and_substitutes_placeholders(tmp_path: 
     ):
         assert expected in files, expected
     atlas = yaml.safe_load((dest / "atlas.yaml").read_text(encoding="utf-8"))
-    assert atlas["schema_version"] == "2.0.0"
+    assert atlas["schema_version"] == "2.1.0"
     assert "bilibili" in atlas["sources"]
     local_cfg = yaml.safe_load((dest / "atlas.local.yaml").read_text(encoding="utf-8"))
     assert local_cfg["models"]["comfyui_root"] == str((tmp_path / "comfy").resolve())

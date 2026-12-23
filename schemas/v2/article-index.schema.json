@@ -56,17 +56,6 @@
           "default": null,
           "title": "Published At"
         },
-        "thumbnail": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/DerivativeInfo"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
         "title": {
           "title": "Title",
           "type": "string"
@@ -138,7 +127,7 @@
       "type": "array"
     },
     "schema_version": {
-      "default": "2.0.0",
+      "default": "2.1.0",
       "title": "Schema Version",
       "type": "string"
     }

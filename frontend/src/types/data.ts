@@ -5,7 +5,6 @@ export interface DerivativeInfo {
 }
 
 export interface Derivatives {
-  thumbnail: DerivativeInfo | null;
   preview: DerivativeInfo | null;
 }
 
@@ -53,7 +52,6 @@ export interface ArticleSummary {
   updated_at: string | null;
   cover_image_id: string | null;
   image_count: number;
-  thumbnail: DerivativeInfo | null;
   preview: DerivativeInfo | null;
   has_workflow: boolean;
   workflow_image_count: number;
@@ -149,7 +147,7 @@ export interface SearchDocument {
   author_uid: string;
   article_id: string;
   published_at: string | null;
-  thumbnail_path: string | null;
+  preview_path: string | null;
 }
 
 export interface SearchFile {

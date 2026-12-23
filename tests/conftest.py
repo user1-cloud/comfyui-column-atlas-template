@@ -200,15 +200,21 @@ def write_site_config(
     lora_dirs: list[Path] | None = None,
     forbidden: list[str] | None = None,
     extra_models: dict[str, Any] | None = None,
+    max_images_per_article: int | None = None,
 ):
     site_dir.mkdir(parents=True, exist_ok=True)
     cfg: dict[str, Any] = {
-        "schema_version": "2.0.0",
+        "schema_version": "2.1.0",
         "sources": {
             "bilibili": {
                 "uids": uids if uids is not None else ["900000000001"],
                 "request_interval_ms": 0,
                 "max_retries": 0,
+                **(
+                    {"max_images_per_article": max_images_per_article}
+                    if max_images_per_article is not None
+                    else {}
+                ),
             }
         },
         "paths": {
@@ -223,7 +229,7 @@ def write_site_config(
             "lora_dirs": [str(p) for p in (lora_dirs or [])],
             "name_overrides": {},
         },
-        "media": {"thumbnail_max_width": 32, "preview_max_width": 64, "webp_quality": 80},
+        "media": {"image_max_width": 64, "webp_quality": 80},
         "site": {
             "default_locale": "zh-CN",
             "locales": ["zh-CN", "en"],

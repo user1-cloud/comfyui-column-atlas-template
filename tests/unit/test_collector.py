@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import httpx
-from conftest import make_archive, make_png, write_site_config
+from conftest import make_archive, make_comfy_prompt, make_png, write_site_config
 
 from comfyui_column_atlas.collector import (
     BilibiliApi,
@@ -676,3 +676,126 @@ def test_sign_wbi_is_deterministic():
     assert len(signed["w_rid"]) == 32
     assert list(signed)[:3] == ["mid", "pn", "wts"]
     assert sign_wbi({"mid": "1", "pn": 1}, "a" * 32, "b" * 32, wts=1700000000) == signed
+
+
+def test_collect_limits_images_per_article_and_prefers_workflow_images(tmp_path: Path):
+    site = tmp_path / "site"
+    cfg = write_site_config(site, uids=["900000000001"])
+    assert cfg.sources.bilibili.max_images_per_article == 10
+    paths = resolve_paths(cfg)
+    store = ColumnStore(paths.output_dir)
+    originals = OriginalStore(paths.cache_dir, paths.originals_dir)
+    plain = make_png(tmp_path / "plain.png", width=20, height=20)
+    marked = make_png(tmp_path / "marked.png", width=20, height=20, prompt=make_comfy_prompt())
+    assert b"class_type" in marked and b"class_type" not in plain
+
+    payload_by_path: dict[str, bytes] = {}
+    pics = []
+    for i in range(12):
+        url = f"https://i0.hdslb.com/bfs/p{i}.png"
+        pics.append({"url": url, "width": 20, "height": 20})
+        payload_by_path[f"/bfs/p{i}.png"] = marked if i in (9, 11) else plain
+
+    full_downloads: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if path == "/":
+            return httpx.Response(200, text="ok")
+        if path == "/x/frontend/finger/spi":
+            return httpx.Response(200, json={"code": 0, "data": {}})
+        if path == "/x/web-interface/nav":
+            return httpx.Response(
+                200,
+                json={
+                    "code": 0,
+                    "data": {
+                        "wbi_img": {
+                            "img_url": "https://i0.hdslb.com/bfs/wbi/7cd084941338484aae1ad9425b84077c.png",
+                            "sub_url": "https://i0.hdslb.com/bfs/wbi/4932caff0ff746eab6f01bf08b70ac45.png",
+                        }
+                    },
+                },
+            )
+        if path in ("/x/space/wbi/arc/search", "/x/space/wbi/article"):
+            if path == "/x/space/wbi/arc/search":
+                return httpx.Response(
+                    200, json={"code": 0, "data": {"page": {"count": 0}, "list": {"vlist": []}}}
+                )
+            return httpx.Response(
+                200,
+                json={
+                    "code": 0,
+                    "data": {
+                        "count": 1,
+                        "articles": [
+                            {
+                                "id": 1000001,
+                                "title": "Long Column",
+                                "publish_time": 946656000,
+                                "mtime": 946656000,
+                                "author": {"name": "Remote Author"},
+                            }
+                        ],
+                    },
+                },
+            )
+        if path == "/x/polymer/web-dynamic/v1/feed/space":
+            return httpx.Response(
+                200, json={"code": 0, "data": {"items": [], "has_more": False, "offset": ""}}
+            )
+        if path == "/x/polymer/web-dynamic/v1/opus/feed/space":
+            return httpx.Response(
+                200, json={"code": 0, "data": {"items": [], "has_more": False, "offset": ""}}
+            )
+        if path == "/x/article/view":
+            return httpx.Response(
+                200,
+                json={
+                    "code": 0,
+                    "data": {
+                        "title": "Long Column",
+                        "author": {"name": "Remote Author"},
+                        "publish_time": 946656000,
+                        "mtime": 946656000,
+                        "opus": {
+                            "content": {
+                                "paragraphs": [
+                                    {"para_type": 2, "pic": {"pics": [pic]}} for pic in pics
+                                ]
+                            }
+                        },
+                    },
+                },
+            )
+        if path in payload_by_path:
+            if not request.headers.get("range"):
+                full_downloads.append(path)
+            return httpx.Response(200, content=payload_by_path[path])
+        return httpx.Response(404)
+
+    api = BilibiliApi(
+        config=cfg.sources.bilibili, transport=httpx.MockTransport(handler), sleep=lambda _s: None
+    )
+    report = collect_bilibili(
+        config=cfg.sources.bilibili,
+        paths=paths,
+        store=store,
+        originals=originals,
+        api=api,
+    )
+    assert report.errors == []
+    assert report.images_downloaded == 10
+    assert report.images_skipped == 2
+
+    detail = store.load_column("900000000001", "1000001")
+    assert detail is not None and detail.image_count == 10
+    urls = [i.original_url for i in detail.images]
+    # Workflow images at index 9 and 11 were preferred over plain ones at 8 and 10.
+    assert urls == [f"https://i0.hdslb.com/bfs/p{i}.png" for i in (0, 1, 2, 3, 4, 5, 6, 7, 9, 11)]
+    assert [i.ordinal for i in detail.images] == list(range(10))
+    assert originals.get_existing("https://i0.hdslb.com/bfs/p8.png") is None
+    assert originals.get_existing("https://i0.hdslb.com/bfs/p10.png") is None
+    assert sorted(full_downloads) == sorted(
+        f"/bfs/p{i}.png" for i in (0, 1, 2, 3, 4, 5, 6, 7, 9, 11)
+    )

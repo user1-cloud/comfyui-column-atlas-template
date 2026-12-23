@@ -21,9 +21,7 @@
 <div class="space-y-4">
   <p class="text-sm text-atlas-faint">{t(locale, 'image.dialogHint')}</p>
   {#each images as image, i (image.image_id)}
-    {@const preview = image.derivatives?.preview ?? null}
-    {@const thumb = image.derivatives?.thumbnail ?? null}
-    {@const shown = preview ?? thumb}
+    {@const shown = image.derivatives?.preview ?? null}
     <figure class="atlas-card" id={`image-${image.ordinal + 1}`}>
       <div class="flex flex-wrap items-center gap-2 border-b border-atlas-border px-4 py-3">
         <h3 class="text-sm font-semibold text-atlas-ink">

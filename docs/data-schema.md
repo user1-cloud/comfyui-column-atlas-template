@@ -1,6 +1,6 @@
 # 数据库与公开数据 Schema（v2）
 
-`data/` 目录同时是**网页数据库**和前端读取的数据源。所有文件 `schema_version: "2.0.0"`；前端加载 `manifest.json` 时会校验主版本为 `2`。机器可读 JSON Schema 位于 `schemas/v2/`：
+`data/` 目录同时是**网页数据库**和前端读取的数据源。所有文件 `schema_version: "2.1.0"`；前端加载 `manifest.json` 时会校验主版本为 `2`。机器可读 JSON Schema 位于 `schemas/v2/`：
 
 ```bash
 atlas export-schemas --out schemas/v2
@@ -16,7 +16,7 @@ atlas export-schemas --out schemas/v2
 | `data/models.index.json` | 派生（`atlas publish`） | 模型总表：从各专栏 `lora_usages` 聚合出的模型记录与 `usages` 反查 |
 | `data/search/<locale>.json` | 派生（`atlas publish`） | 浏览器端搜索索引文档 |
 | `data/manifest.json` | 派生（`atlas publish`） | 站点元信息、计数、文件清单 |
-| `public/media/{thumb,preview}/<image_id>.webp` | 派生（`atlas publish`） | 剥离元数据的 WebP 缩略图/预览图 |
+| `public/media/preview/<image_id>.webp` | 派生（`atlas publish`） | 剥离元数据的单张 WebP 预览图（卡片、画廊与灯箱共用，点击可看 B 站原图） |
 | `build-info.json`（站点根） | 派生 | 模板版本与发布时间（不进入 `data/` 核心数据） |
 
 `atlas publish` 不会生成 `report.json`，数据库中也不存在任何解析状态、错误、警告或“未检测/未检查”字段。
@@ -29,7 +29,7 @@ atlas export-schemas --out schemas/v2
 
 ```json
 {
-  "schema_version": "2.0.0",
+  "schema_version": "2.1.0",
   "article_id": "1000001",
   "author_uid": "900000000001",
   "title": "Synthetic Column",
@@ -47,8 +47,7 @@ atlas export-schemas --out schemas/v2
       "width": 1024,
       "height": 1024,
       "derivatives": {
-        "thumbnail": { "path": "media/thumb/img_001.webp", "width": 360, "height": 360 },
-        "preview": { "path": "media/preview/img_001.webp", "width": 1024, "height": 1024 }
+        "preview": { "path": "media/preview/img_001.webp", "width": 960, "height": 960 }
       },
       "prompt_entries": [
         { "role": "positive", "text": "synthetic prompt", "source_node_id": "10" },
@@ -88,7 +87,7 @@ atlas export-schemas --out schemas/v2
 
 ### 专栏摘要 `ArticleSummary`（articles.index.json）
 
-`article_id`、`author_uid`、`title`、`url`、`published_at`、`updated_at`、`cover_image_id`、`image_count`、`thumbnail`、`preview`。按发布时间降序（最新在前），同一时间按数字 ID、作者 UID 降序。
+`article_id`、`author_uid`、`title`、`url`、`published_at`、`updated_at`、`cover_image_id`、`image_count`、`preview`（唯一一张 WebP 派生图）。按发布时间降序（最新在前），同一时间按数字 ID、作者 UID 降序。
 
 ### 模型总表 `ModelRecord`（models.index.json）
 
@@ -99,13 +98,13 @@ atlas export-schemas --out schemas/v2
 
 ### 搜索索引 `SearchFile`
 
-`locale` + `documents[]`：`id`（`uid:article_id`）、`title`、`author`、`text`（标题/作者/模型标记/底模/提示词摘要）、`models`、`author_uid`、`article_id`、`published_at`、`thumbnail_path`。
+`locale` + `documents[]`：`id`（`uid:article_id`）、`title`、`author`、`text`（标题/作者/模型标记/底模/提示词摘要）、`models`、`author_uid`、`article_id`、`published_at`、`preview_path`。
 
 ### 清单 `Manifest`
 
 ```json
 {
-  "schema_version": "2.0.0",
+  "schema_version": "2.1.0",
   "site": { "default_locale": "zh-CN", "locales": ["zh-CN", "en"], "base": "/", "title": "...", "description": "..." },
   "counts": { "articles": 2, "images": 3, "models": 2, "authors": 1 },
   "files": {

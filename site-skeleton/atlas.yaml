@@ -1,4 +1,4 @@
-schema_version: "2.0.0"
+schema_version: "2.1.0"
 
 sources:
   # Your own Bilibili account UID(s). Override with ATLAS_UIDS / --uid.
@@ -28,8 +28,7 @@ models:
   name_overrides: {}
 
 media:
-  thumbnail_max_width: 360
-  preview_max_width: 1440
+  image_max_width: 960
   webp_quality: 82
 
 privacy:

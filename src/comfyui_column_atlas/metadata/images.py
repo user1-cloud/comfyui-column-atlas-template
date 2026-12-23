@@ -11,6 +11,19 @@ from PIL import Image, UnidentifiedImageError
 # Bump when the extraction / normalization rules change so caches invalidate.
 PARSER_VERSION = "3"
 
+# Cheap byte-level heuristic used only by the collector when it has to decide
+# which images of a long article deserve a full download (priority, not parsing).
+_WORKFLOW_MARKERS = tuple(
+    "class_type".encode(encoding) for encoding in ("utf-8", "utf-16-le", "utf-16-be")
+)
+
+
+def looks_like_workflow_bytes(prefix: bytes) -> bool:
+    """Return True when an image header/prefix looks like it embeds a ComfyUI prompt graph."""
+    if not prefix:
+        return False
+    return any(marker in prefix for marker in _WORKFLOW_MARKERS)
+
 
 @dataclass
 class ImageMetadataResult:

@@ -16,10 +16,6 @@ class ResolvedPaths:
     logs_dir: Path
 
     @property
-    def thumb_dir(self) -> Path:
-        return self.media_dir / "thumb"
-
-    @property
     def preview_dir(self) -> Path:
         return self.media_dir / "preview"
 
@@ -41,7 +37,6 @@ def ensure_dirs(paths: ResolvedPaths, *, dry_run: bool = False) -> None:
     for directory in (
         paths.output_dir,
         paths.media_dir,
-        paths.thumb_dir,
         paths.preview_dir,
         paths.cache_dir,
         paths.originals_dir,

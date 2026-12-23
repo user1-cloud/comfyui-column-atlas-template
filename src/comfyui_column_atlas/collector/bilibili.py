@@ -24,6 +24,7 @@ from comfyui_column_atlas.collector.common import (
 )
 from comfyui_column_atlas.config.models import BilibiliConfig
 from comfyui_column_atlas.config.paths import ResolvedPaths
+from comfyui_column_atlas.metadata.images import looks_like_workflow_bytes
 from comfyui_column_atlas.site.store import ColumnStore
 from comfyui_column_atlas.storage import OriginalStore, read_json, write_json_atomic
 
@@ -32,6 +33,11 @@ USER_AGENT = (
     "(KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
 )
 TZ_SHANGHAI = timezone(timedelta(hours=8))
+
+# How many leading bytes are inspected when deciding whether an image is
+# likely to carry ComfyUI workflow metadata (PNG text chunks / EXIF / WebP
+# metadata all live near the beginning of the file).
+IMAGE_PROBE_BYTES = 256 * 1024
 
 MIXIN_KEY_ENC_TAB = [
     46,
@@ -303,6 +309,46 @@ class BilibiliApi:
         if not response.content:
             raise CollectorError("EMPTY_IMAGE")
         return response.content
+
+    def peek_bytes(self, url: str, limit: int = IMAGE_PROBE_BYTES) -> bytes:
+        """Download only the first ``limit`` bytes of an image (for cheap workflow sniffing)."""
+        headers = {
+            "Accept": "image/avif,image/webp,image/png,image/jpeg,image/*,*/*;q=0.8",
+            "Referer": "https://www.bilibili.com/",
+            "Range": f"bytes=0-{limit - 1}",
+        }
+        last_error = CollectorError("NETWORK_ERROR")
+        for attempt in range(self.max_retries + 1):
+            self._throttle()
+            try:
+                with self._client.stream("GET", url, headers=headers) as response:
+                    status = response.status_code
+                    if status not in (200, 206):
+                        code = "RISK_CONTROLLED" if status == 412 else "HTTP_ERROR"
+                        if status not in (412, 429) and status < 500:
+                            raise CollectorError(f"{code}_{status}")
+                        last_error = CollectorError(f"{code}_{status}")
+                    else:
+                        chunks: list[bytes] = []
+                        remaining = limit
+                        for chunk in response.iter_bytes():
+                            if not chunk:
+                                continue
+                            chunks.append(chunk)
+                            remaining -= len(chunk)
+                            if remaining <= 0:
+                                break
+                        data = b"".join(chunks)
+                        if not data:
+                            raise CollectorError("EMPTY_IMAGE")
+                        return data[:limit]
+            except httpx.TimeoutException:
+                last_error = CollectorError("TIMEOUT")
+            except httpx.HTTPError:
+                last_error = CollectorError("NETWORK_ERROR")
+            if attempt < self.max_retries:
+                self._sleep(min(2.0**attempt, 8.0))
+        raise last_error
 
 
 def _raise_api_error(payload: dict[str, Any]) -> None:
@@ -962,9 +1008,44 @@ class BilibiliCollector:
             return cached
         raise last_error or CollectorError("API_ERROR")
 
+    def _image_looks_like_workflow(self, image_meta: dict[str, Any]) -> bool:
+        """Cheap probe (local original or first bytes over HTTP) for workflow metadata."""
+        url = image_meta["url"]
+        existing = self.originals.get_existing(url)
+        if existing is not None:
+            try:
+                with existing[0].open("rb") as handle:
+                    prefix = handle.read(IMAGE_PROBE_BYTES)
+            except OSError:
+                return False
+            return looks_like_workflow_bytes(prefix)
+        try:
+            prefix = self.api.peek_bytes(url)
+        except CollectorError:
+            return False
+        return looks_like_workflow_bytes(prefix)
+
+    def _select_images(self, images_meta: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], int]:
+        """Apply the per-article image cap, preferring images that embed a workflow.
+
+        Images beyond the cap are skipped without downloading their full bytes.
+        The kept images stay in their original order.
+        """
+        limit = self.config.max_images_per_article
+        if len(images_meta) <= limit:
+            return images_meta, 0
+        flags = [self._image_looks_like_workflow(meta) for meta in images_meta]
+        preferred = [index for index, flag in enumerate(flags) if flag]
+        remaining = [index for index, flag in enumerate(flags) if not flag]
+        chosen = set((preferred + remaining)[:limit])
+        selected = [meta for index, meta in enumerate(images_meta) if index in chosen]
+        return selected, len(images_meta) - len(selected)
+
     def _download_images(
         self, label: str, images_meta: list[dict[str, Any]]
     ) -> list[CollectedImage]:
+        images_meta, skipped = self._select_images(images_meta)
+        self.report.images_skipped += skipped
         collected: list[CollectedImage] = []
         for image_meta in images_meta:
             url = image_meta["url"]

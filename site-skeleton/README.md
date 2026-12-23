@@ -16,7 +16,7 @@
 | `data/articles/<uid>/<id>.json` | **网页数据库**：每个专栏的完整记录（标题、图片、提示词、LoRA、基础模型） |
 | `data/authors.json` | 作者表 |
 | `data/articles.index.json`、`models.index.json`、`search/`、`manifest.json` | `atlas publish` 从数据库派生的索引与搜索数据 |
-| `public/media/` | `atlas publish` 生成的 WebP 缩略图与预览图 |
+| `public/media/` | `atlas publish` 生成的 WebP 预览图（每图一张） |
 | `dist/` | 静态站点构建产物（忽略） |
 
 私有文件不要提交：`atlas.local.yaml`、`.env`、`.cache/`、`.originals/`、`logs/`、`.venv/`、`.atlas-template/`。

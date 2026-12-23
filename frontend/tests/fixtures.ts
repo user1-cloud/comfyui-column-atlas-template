@@ -20,7 +20,6 @@ export const summariesFixture: ArticleSummary[] = [
     updated_at: null,
     cover_image_id: 'img_aaa',
     image_count: 2,
-    thumbnail: { path: 'media/thumb/img_aaa.webp', width: 32, height: 21 },
     preview: { path: 'media/preview/img_aaa.webp', width: 64, height: 43 },
     has_workflow: true,
     workflow_image_count: 1,
@@ -34,8 +33,7 @@ export const summariesFixture: ArticleSummary[] = [
     updated_at: '2000-01-03T00:00:00+08:00',
     cover_image_id: 'img_bbb',
     image_count: 1,
-    thumbnail: { path: 'media/thumb/img_bbb.webp', width: 32, height: 32 },
-    preview: null,
+    preview: { path: 'media/preview/img_bbb.webp', width: 64, height: 64 },
     has_workflow: true,
     workflow_image_count: 1,
   },
@@ -43,7 +41,7 @@ export const summariesFixture: ArticleSummary[] = [
 
 export const detailsFixture: ArticleDetail[] = [
   {
-    schema_version: '2.0.0',
+    schema_version: '2.1.0',
     article_id: '1000001',
     author_uid: '900000000001',
     title: 'Alpha Synthetic Column',
@@ -60,7 +58,6 @@ export const detailsFixture: ArticleDetail[] = [
         width: 120,
         height: 80,
         derivatives: {
-          thumbnail: { path: 'media/thumb/img_aaa.webp', width: 32, height: 21 },
           preview: { path: 'media/preview/img_aaa.webp', width: 64, height: 43 },
         },
         prompt_entries: [
@@ -89,7 +86,6 @@ export const detailsFixture: ArticleDetail[] = [
         width: 100,
         height: 70,
         derivatives: {
-          thumbnail: { path: 'media/thumb/img_plain.webp', width: 32, height: 22 },
           preview: { path: 'media/preview/img_plain.webp', width: 64, height: 45 },
         },
         prompt_entries: [],
@@ -99,7 +95,7 @@ export const detailsFixture: ArticleDetail[] = [
     ],
   },
   {
-    schema_version: '2.0.0',
+    schema_version: '2.1.0',
     article_id: '1000002',
     author_uid: '900000000002',
     title: 'Beta Synthetic Column',

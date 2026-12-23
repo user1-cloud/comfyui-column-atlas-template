@@ -226,7 +226,7 @@ def _fixture_config(site: Path, *, title: str) -> None:
         newline="\n",
     )
     atlas_cfg = {
-        "schema_version": "2.0.0",
+        "schema_version": "2.1.0",
         "sources": {"bilibili": {"uids": [UID_A, UID_B], "request_interval_ms": 0}},
         "paths": {
             "output_dir": "./data",
@@ -236,7 +236,7 @@ def _fixture_config(site: Path, *, title: str) -> None:
             "logs_dir": "./logs",
         },
         "models": {"comfyui_root": None, "lora_dirs": []},
-        "media": {"thumbnail_max_width": 360, "preview_max_width": 1440, "webp_quality": 82},
+        "media": {"image_max_width": 960, "webp_quality": 82},
         "privacy": {"forbidden_strings": []},
     }
     (site / "atlas.yaml").write_text(

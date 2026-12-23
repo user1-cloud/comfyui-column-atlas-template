@@ -134,7 +134,7 @@ def test_three_layers_produce_clean_database_and_site(tmp_path: Path):
     assert not (data / "report.json").exists()
     assert validate_site(data, paths.media_dir).ok
     manifest = json.loads((data / "manifest.json").read_text(encoding="utf-8"))
-    assert manifest["schema_version"] == "2.0.0"
+    assert manifest["schema_version"] == "2.1.0"
     assert manifest["counts"] == {"articles": 2, "images": 3, "models": 2, "authors": 1}
     # newest first
     assert manifest["files"]["article_files"] == [
@@ -160,7 +160,7 @@ def test_three_layers_produce_clean_database_and_site(tmp_path: Path):
     # Media derivatives exist as clean WebP.
     reloaded = store.load_column("900000000001", "1000001")
     assert reloaded is not None
-    info = reloaded.images[0].derivatives.thumbnail
+    info = reloaded.images[0].derivatives.preview
     actual = paths.media_dir / info.path[len("media/") :]
     assert actual.exists()
     with Image.open(actual) as im:

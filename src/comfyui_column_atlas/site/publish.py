@@ -13,10 +13,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from comfyui_column_atlas import SCHEMA_VERSION
 from comfyui_column_atlas import __version__ as TEMPLATE_VERSION
 from comfyui_column_atlas.config.models import AppConfig
 from comfyui_column_atlas.config.paths import ResolvedPaths
-from comfyui_column_atlas.media.derivatives import MediaError, render_derivatives
+from comfyui_column_atlas.media.derivatives import MediaError, render_derivative
 from comfyui_column_atlas.media.sanitize import image_metadata_findings
 from comfyui_column_atlas.privacy.scan import scan_text
 from comfyui_column_atlas.schema.v2 import (
@@ -85,44 +86,31 @@ def _render_missing_derivatives(
     for detail in columns:
         changed = False
         for image in detail.images:
-            has_files = False
-            if image.derivatives is not None:
-                thumb = image.derivatives.thumbnail
+            has_file = False
+            if image.derivatives is not None and image.derivatives.preview:
                 preview = image.derivatives.preview
-                has_files = bool(
-                    thumb
-                    and preview
-                    and (paths.media_dir / thumb.path[len("media/") :]).exists()
-                    and (paths.media_dir / preview.path[len("media/") :]).exists()
-                )
-            if has_files and not force_media:
+                has_file = (paths.media_dir / preview.path[len("media/") :]).exists()
+            if has_file and not force_media:
                 continue
             original = originals.get_existing(image.original_url) if image.original_url else None
             if original is None:
                 continue
             original_path, _sha = original
             try:
-                rendered = render_derivatives(
+                rendered = render_derivative(
                     original_path,
                     image_id=image.image_id,
-                    thumb_dir=paths.thumb_dir,
                     preview_dir=paths.preview_dir,
-                    thumbnail_max_width=config.media.thumbnail_max_width,
-                    preview_max_width=config.media.preview_max_width,
+                    max_width=config.media.image_max_width,
                     webp_quality=config.media.webp_quality,
                 )
             except MediaError:
                 continue
             image.derivatives = Derivatives(
-                thumbnail=DerivativeInfo(
-                    path=rendered.thumbnail.path,
-                    width=rendered.thumbnail.width,
-                    height=rendered.thumbnail.height,
-                ),
                 preview=DerivativeInfo(
-                    path=rendered.preview.path,
-                    width=rendered.preview.width,
-                    height=rendered.preview.height,
+                    path=rendered.path,
+                    width=rendered.width,
+                    height=rendered.height,
                 ),
             )
             rendered_count += 1
@@ -216,8 +204,8 @@ def _build_search_docs(
             (i for i in detail.images if i.image_id == detail.cover_image_id),
             detail.images[0] if detail.images else None,
         )
-        if cover and cover.derivatives and cover.derivatives.thumbnail:
-            thumb_path = cover.derivatives.thumbnail.path
+        if cover and cover.derivatives and cover.derivatives.preview:
+            thumb_path = cover.derivatives.preview.path
         docs.append(
             SearchDocument(
                 id=f"{detail.author_uid}:{detail.article_id}",
@@ -228,7 +216,7 @@ def _build_search_docs(
                 author_uid=detail.author_uid,
                 article_id=detail.article_id,
                 published_at=detail.published_at,
-                thumbnail_path=thumb_path,
+                preview_path=thumb_path,
             )
         )
     return docs
@@ -249,10 +237,9 @@ def _collect_referenced_media(files: dict[str, str]) -> set[str]:
             deriv = image.get("derivatives")
             if not isinstance(deriv, dict):
                 continue
-            for kind in ("thumbnail", "preview"):
-                info = deriv.get(kind)
-                if isinstance(info, dict) and isinstance(info.get("path"), str):
-                    referenced.add(info["path"])
+            info = deriv.get("preview")
+            if isinstance(info, dict) and isinstance(info.get("path"), str):
+                referenced.add(info["path"])
     return referenced
 
 
@@ -275,6 +262,7 @@ def publish_site(
         return PublishOutcome(exit_code=2, error=f"invalid column record: {exc}")
 
     for detail in columns:
+        detail.schema_version = SCHEMA_VERSION
         detail.images.sort(key=lambda i: i.ordinal)
         for index, image in enumerate(detail.images):
             image.ordinal = index
@@ -319,7 +307,6 @@ def publish_site(
             (i for i in detail.images if i.image_id == detail.cover_image_id),
             detail.images[0] if detail.images else None,
         )
-        thumb = cover.derivatives.thumbnail if cover and cover.derivatives else None
         preview = cover.derivatives.preview if cover and cover.derivatives else None
         workflow_image_count = sum(
             1
@@ -336,7 +323,6 @@ def publish_site(
                 updated_at=detail.updated_at,
                 cover_image_id=detail.cover_image_id,
                 image_count=detail.image_count,
-                thumbnail=thumb,
                 preview=preview,
                 has_workflow=workflow_image_count > 0,
                 workflow_image_count=workflow_image_count,

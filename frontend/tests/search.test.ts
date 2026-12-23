@@ -12,7 +12,7 @@ const documents: SearchDocument[] = [
     author_uid: '900000000001',
     article_id: '1000001',
     published_at: '2000-01-01T00:00:00+08:00',
-    thumbnail_path: 'media/thumb/img_aaa.webp',
+    preview_path: 'media/preview/img_aaa.webp',
   },
   {
     id: '900000000002:1000002',
@@ -23,7 +23,7 @@ const documents: SearchDocument[] = [
     author_uid: '900000000002',
     article_id: '1000002',
     published_at: '2000-01-02T00:00:00+08:00',
-    thumbnail_path: null,
+    preview_path: null,
   },
 ];
 

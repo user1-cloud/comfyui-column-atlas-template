@@ -22,6 +22,10 @@ class BilibiliConfig(StrictModel):
     cookie_env: str = "BILIBILI_COOKIE"
     timeout_s: float = Field(default=20.0, gt=0)
     page_size: int = Field(default=30, ge=1, le=100)
+    # Per-article (图文/专栏/动态) download cap. When an article has more images
+    # than this, images that look like they carry ComfyUI workflow metadata are
+    # preferred and the rest are skipped without downloading.
+    max_images_per_article: int = Field(default=10, ge=1, le=200)
     api_base: str = "https://api.bilibili.com"
     web_base: str = "https://www.bilibili.com"
 
@@ -80,8 +84,8 @@ class ModelsConfig(StrictModel):
 
 
 class MediaConfig(StrictModel):
-    thumbnail_max_width: int = Field(default=360, ge=16, le=4096)
-    preview_max_width: int = Field(default=1440, ge=64, le=8192)
+    # One WebP per image, shared by the home cards and the article/lightbox view.
+    image_max_width: int = Field(default=960, ge=64, le=8192)
     webp_quality: int = Field(default=82, ge=1, le=100)
 
 

@@ -18,7 +18,7 @@
 
   const current = $derived(index !== null && index >= 0 && index < images.length ? images[index] : null);
   const previewPath = $derived(
-    current ? current.derivatives?.preview?.path ?? current.derivatives?.thumbnail?.path ?? null : null,
+    current ? current.derivatives?.preview?.path ?? null : null,
   );
   const displayWidth = $derived(
     current ? current.derivatives?.preview?.width ?? current.width ?? undefined : undefined,

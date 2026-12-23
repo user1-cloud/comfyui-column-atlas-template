@@ -23,6 +23,7 @@ class CollectorReport:
     unchanged: list[str] = field(default_factory=list)
     images_downloaded: int = 0
     images_reused: int = 0
+    images_skipped: int = 0
     errors: list[str] = field(default_factory=list)
 
     @property
@@ -36,6 +37,7 @@ class CollectorReport:
             "unchanged_count": len(self.unchanged),
             "images_downloaded": self.images_downloaded,
             "images_reused": self.images_reused,
+            "images_skipped": self.images_skipped,
             "errors": list(self.errors),
         }
 

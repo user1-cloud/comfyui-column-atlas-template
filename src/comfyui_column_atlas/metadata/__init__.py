@@ -2,6 +2,7 @@ from comfyui_column_atlas.metadata.images import (
     PARSER_VERSION,
     ImageMetadataResult,
     extract_image_metadata,
+    looks_like_workflow_bytes,
 )
 from comfyui_column_atlas.metadata.loras import (
     BaseModelRef,
@@ -32,6 +33,7 @@ __all__ = [
     "extract_image_metadata",
     "extract_loras",
     "extract_prompts",
+    "looks_like_workflow_bytes",
     "marker_from_filename",
     "normalize_marker",
     "normalize_prompt_graph",

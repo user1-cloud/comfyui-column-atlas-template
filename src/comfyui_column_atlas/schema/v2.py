@@ -37,7 +37,7 @@ class DerivativeInfo(SchemaModel):
 
 
 class Derivatives(SchemaModel):
-    thumbnail: DerivativeInfo | None = None
+    # Single downscaled WebP used for cards, gallery and the lightbox.
     preview: DerivativeInfo | None = None
 
 
@@ -103,7 +103,6 @@ class ArticleSummary(SchemaModel):
     updated_at: str | None = None
     cover_image_id: str | None = None
     image_count: int = 0
-    thumbnail: DerivativeInfo | None = None
     preview: DerivativeInfo | None = None
     # Derived convenience flags for the home-page "with workflow" filter/display:
     # counts images that have prompt/LoRA/base-model data.
@@ -150,7 +149,7 @@ class SearchDocument(SchemaModel):
     author_uid: str
     article_id: str
     published_at: str | None = None
-    thumbnail_path: str | None = None
+    preview_path: str | None = None
 
 
 class SearchFile(SchemaModel):

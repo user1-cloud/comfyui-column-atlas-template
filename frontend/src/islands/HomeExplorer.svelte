@@ -156,12 +156,12 @@
             tabindex="-1"
             aria-hidden="true"
           >
-            {#if card.thumbnail}
+            {#if card.preview}
               <img
-                src={withBase(card.thumbnail.path)}
+                src={withBase(card.preview.path)}
                 alt=""
-                width={card.thumbnail.width}
-                height={card.thumbnail.height}
+                width={card.preview.width}
+                height={card.preview.height}
                 loading="lazy"
                 decoding="async"
                 class="h-full w-full object-cover"

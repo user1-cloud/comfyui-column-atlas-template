@@ -111,9 +111,13 @@ def write_output_atomic(output_dir: Path, files: dict[str, str]) -> ExportResult
 def prune_orphan_media(
     media_dir: Path, referenced_paths: set[str], *, dry_run: bool = False
 ) -> list[str]:
-    """Remove thumb/preview files left over from earlier runs (never originals)."""
+    """Remove generated preview files left over from earlier runs (never originals).
+
+    Also cleans the legacy ``thumb/`` directory that older versions rendered
+    alongside ``preview/``; the site now keeps a single WebP per image.
+    """
     removed: list[str] = []
-    for sub in ("thumb", "preview"):
+    for sub in ("preview", "thumb"):
         directory = media_dir / sub
         if not directory.exists():
             continue

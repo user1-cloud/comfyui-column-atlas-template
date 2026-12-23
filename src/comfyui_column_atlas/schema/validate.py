@@ -152,16 +152,11 @@ def validate_files(
                 errors.append(f"{rel}: cover_image_id not found in images")
             for image in detail.images:
                 if image.derivatives is not None:
-                    for kind, info in (
-                        ("thumbnail", image.derivatives.thumbnail),
-                        ("preview", image.derivatives.preview),
-                    ):
-                        if info is None:
-                            continue
+                    info = image.derivatives.preview
+                    if info is not None:
                         if not _check_relative_media_path(info.path):
-                            errors.append(f"{rel}: invalid {kind} media path {info.path!r}")
-                            continue
-                        if check_media and media_root is not None:
+                            errors.append(f"{rel}: invalid preview media path {info.path!r}")
+                        elif check_media and media_root is not None:
                             resolved = _resolve_media(media_root, info.path)
                             if resolved is None or not resolved.exists():
                                 errors.append(f"{rel}: missing media file {info.path}")

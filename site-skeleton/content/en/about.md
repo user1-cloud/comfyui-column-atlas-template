@@ -4,7 +4,7 @@ This site indexes columns from the maintainer's own Bilibili account and locally
 
 - Each column can contain any number of body images; prompts, LoRA usage and base models come from the maintainer's local parser run or manual entries.
 - When an image has no data for a field, the page simply leaves it empty.
-- Raw workflow JSON, original image files and local paths are not published. Only curated fields, thumbnails and preview images are exported.
+- Raw workflow JSON, original image files and local paths are not published. Only curated fields and a single sanitized preview image per picture are exported.
 
 ## How data is updated
 

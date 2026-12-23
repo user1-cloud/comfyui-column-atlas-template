@@ -8,7 +8,7 @@ from PIL import Image, ImageOps
 
 from comfyui_column_atlas.media.sanitize import strip_metadata
 
-MEDIA_VERSION = "1"
+MEDIA_VERSION = "2"
 
 
 class MediaError(Exception):
@@ -19,27 +19,19 @@ class MediaError(Exception):
 
 @dataclass
 class RenderedDerivative:
-    path: str  # public relative path, e.g. media/thumb/xxx.webp
+    path: str  # public relative path, e.g. media/preview/xxx.webp
     width: int
     height: int
 
 
-@dataclass
-class RenderedDerivatives:
-    thumbnail: RenderedDerivative | None
-    preview: RenderedDerivative | None
-
-
 def derivative_cache_key(
     original_sha256: str,
-    thumbnail_max_width: int,
-    preview_max_width: int,
+    max_width: int,
     webp_quality: int,
 ) -> dict[str, object]:
     return {
         "original_sha256": original_sha256,
-        "thumbnail_max_width": thumbnail_max_width,
-        "preview_max_width": preview_max_width,
+        "max_width": max_width,
         "webp_quality": webp_quality,
         "media_version": MEDIA_VERSION,
     }
@@ -59,16 +51,15 @@ def _save_webp(clean: Image.Image, dest: Path, quality: int) -> None:
     os.replace(tmp, dest)
 
 
-def render_derivatives(
+def render_derivative(
     original_path: Path,
     *,
     image_id: str,
-    thumb_dir: Path,
     preview_dir: Path,
-    thumbnail_max_width: int,
-    preview_max_width: int,
+    max_width: int,
     webp_quality: int,
-) -> RenderedDerivatives:
+) -> RenderedDerivative:
+    """Render the single downscaled WebP shown on the site (cards and detail view)."""
     try:
         with Image.open(original_path) as opened:
             opened.load()
@@ -82,26 +73,14 @@ def render_derivatives(
     except Exception as exc:  # PIL raises several exception types for corrupt images
         raise MediaError("IMAGE_DECODE_FAILED") from exc
 
-    thumb_size = _target_size(width, height, thumbnail_max_width)
-    preview_size = _target_size(width, height, preview_max_width)
-
-    thumb_img = (
-        base if base.size == thumb_size else base.resize(thumb_size, Image.Resampling.LANCZOS)
+    target_size = _target_size(width, height, max_width)
+    resized = (
+        base if base.size == target_size else base.resize(target_size, Image.Resampling.LANCZOS)
     )
-    preview_img = (
-        base if base.size == preview_size else base.resize(preview_size, Image.Resampling.LANCZOS)
-    )
-
-    thumb_file = thumb_dir / f"{image_id}.webp"
-    preview_file = preview_dir / f"{image_id}.webp"
-    _save_webp(strip_metadata(thumb_img), thumb_file, webp_quality)
-    _save_webp(strip_metadata(preview_img), preview_file, webp_quality)
-
-    return RenderedDerivatives(
-        thumbnail=RenderedDerivative(
-            path=f"media/thumb/{image_id}.webp", width=thumb_size[0], height=thumb_size[1]
-        ),
-        preview=RenderedDerivative(
-            path=f"media/preview/{image_id}.webp", width=preview_size[0], height=preview_size[1]
-        ),
+    dest = preview_dir / f"{image_id}.webp"
+    _save_webp(strip_metadata(resized), dest, webp_quality)
+    return RenderedDerivative(
+        path=f"media/preview/{image_id}.webp",
+        width=target_size[0],
+        height=target_size[1],
     )

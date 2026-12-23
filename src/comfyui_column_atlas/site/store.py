@@ -108,6 +108,16 @@ class ColumnStore:
             raw = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return None
+        if isinstance(raw, dict) and isinstance(raw.get("images"), list):
+            # Older records (schema <= 2.0.0) stored a separate thumbnail
+            # derivative next to the preview. Drop it on read; `publish`
+            # rewrites the record in the current schema.
+            for image in raw["images"]:
+                if not isinstance(image, dict):
+                    continue
+                derivatives = image.get("derivatives")
+                if isinstance(derivatives, dict):
+                    derivatives.pop("thumbnail", None)
         return ArticleDetail.model_validate(raw)
 
     def save_column(self, detail: ArticleDetail) -> None:
