@@ -4,7 +4,7 @@
   import { buildCivitaiSearchUrl, isSha256Hash } from '@/lib/models';
   import { localizedUrl } from '@/lib/paths';
   import type { LoraUsage, ModelMini } from '@/types/data';
-  import TextDisclosure from './TextDisclosure.svelte';
+  import CopyButton from './CopyButton.svelte';
 
   interface Props {
     usage: LoraUsage;
@@ -53,18 +53,21 @@
     <a href={civitaiHref} target="_blank" rel="noopener noreferrer" class="font-medium">
       {hasHash ? t(locale, 'models.civitaiHashSearch') : t(locale, 'models.civitaiSearch')} <span aria-hidden="true">↗</span>
     </a>
-    {#if !sha256}
+    {#if sha256}
+      <CopyButton
+        text={sha256}
+        {locale}
+        compact
+        idleLabel={t(locale, 'detail.copySha')}
+        ariaLabel={t(locale, 'detail.copySha')}
+      />
+    {:else}
       <span class="text-atlas-faint">
         <span class="font-medium text-atlas-muted">{t(locale, 'models.thHash')}:</span>
         {t(locale, 'models.hashNone')}
       </span>
     {/if}
   </div>
-  {#if sha256}
-    <div class="mt-2 min-w-0">
-      <TextDisclosure label={t(locale, 'models.thHash')} text={sha256} {locale} />
-    </div>
-  {/if}
   <p class="mt-1 text-[11px] leading-snug text-atlas-faint">
     {hasHash ? t(locale, 'models.civitaiHashNote') : t(locale, 'models.civitaiComputedNote')}
   </p>

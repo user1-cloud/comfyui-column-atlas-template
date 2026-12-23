@@ -6,10 +6,19 @@
     text: string;
     locale: string;
     compact?: boolean;
+    idleLabel?: string;
+    ariaLabel?: string;
     class?: string;
   }
 
-  let { text, locale, compact = false, class: className = '' }: Props = $props();
+  let {
+    text,
+    locale,
+    compact = false,
+    idleLabel,
+    ariaLabel,
+    class: className = '',
+  }: Props = $props();
   let state = $state<'idle' | 'copied' | 'failed'>('idle');
   let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -48,7 +57,7 @@
       ? t(locale, 'common.copied')
       : state === 'failed'
         ? t(locale, 'common.copyFailed')
-        : t(locale, 'common.copy'),
+        : (idleLabel ?? t(locale, 'common.copy')),
   );
 </script>
 
@@ -62,6 +71,8 @@
     className,
   ]).join(' ')}
   aria-live="polite"
+  aria-label={ariaLabel}
+  title={ariaLabel}
   onclick={copy}
 >
   <span aria-hidden="true">{state === 'copied' ? '✓' : state === 'failed' ? '!' : '⧉'}</span>

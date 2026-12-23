@@ -74,6 +74,7 @@ const messages: Record<keyof typeof zhCN, string> = {
   'detail.stackOrder': 'Stack order {order}',
   'detail.node': 'Node {node}',
   'detail.modelDetails': 'View in model index',
+  'detail.copySha': 'Copy SHA256',
   'detail.modelUnknown': 'Unknown model',
   'detail.tableCaption': 'Prompts and model details for image {index}',
   'detail.railImage': 'Image {index}',

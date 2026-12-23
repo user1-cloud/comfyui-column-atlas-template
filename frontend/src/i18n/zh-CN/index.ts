@@ -72,6 +72,7 @@ const messages = {
   'detail.stackOrder': '栈顺序 {order}',
   'detail.node': '节点 {node}',
   'detail.modelDetails': '在模型总表中查看',
+  'detail.copySha': '复制 SHA256',
   'detail.modelUnknown': '未知模型',
   'detail.tableCaption': '第 {index} 张图片的提示词与模型信息',
   'detail.railImage': '第 {index} 张图片',
