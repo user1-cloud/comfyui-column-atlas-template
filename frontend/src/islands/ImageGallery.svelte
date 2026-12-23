@@ -25,19 +25,21 @@
   // 动画完全交给 CSS 滚动驱动动画（animation-timeline: scroll(root)），
   // 在合成器线程与滚动位置同帧更新，不会出现 JS 跟随滚动的位置滞后，
   // 停下即停；JS 只负责按布局测量每张卡片的区间与位移量。
-  const DRIFT_SPEED = 0.14; // 缓慢漂移时相对滚动的速度
+  const DRIFT_SPEED = 0.14; // 默认缓慢漂移时相对滚动的速度
   const BLEND = 0.16; // 首尾缓入、缓出段在全程中的占比
-  const EDGE_TOP = 80; // 漂移时图片顶端至少离视口顶部这么远（避开吸顶导航）
+  const EDGE_TOP = 80; // 漂移时图片块顶端至少离视口顶部这么远（避开吸顶导航）
   const EDGE_BOTTOM = 16;
-  const CELL_BOTTOM_GAP = 16; // 卡片内底部留白（grid p-4）
   const MIN_DRIFT = 24; // 屏幕漂移距离太小就不做动画
+  const MIN_MID_SPEED = 0.03; // 中段至少保留的向上速度，避免视口很矮时几乎不动或倒退
   const DESKTOP_QUERY = '(min-width: 64rem)';
   const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
   const CURVE_SLOPE = 1 / (1 - BLEND); // 中段位移对归一路程的斜率
   const SLOW_RATIO = 1 - DRIFT_SPEED; // 中段屏幕速度 = 滚动速度 × SLOW_RATIO
-  // 屏幕漂移量 D 与块位移量 shift 的比例：中段 offset 斜率 = shift·CURVE_SLOPE/(D+shift) = SLOW_RATIO
+  // 漂移量达到「卡片全部余量 room」时，中段速度 = 0.14 所需的屏幕漂移 D 与 room 之比
   const SHIFT_PER_DRIFT = SLOW_RATIO / (CURVE_SLOPE - SLOW_RATIO);
-  const DRIFT_PER_ROOM = 1 / SHIFT_PER_DRIFT; // shift ≤ room 时的最大漂移量
+  const DRIFT_PER_ROOM = 1 / SHIFT_PER_DRIFT;
+  // 中段速度不低于 MIN_MID_SPEED 所需的最小漂移 D / room
+  const DRIFT_FOR_MIN_SPEED = CURVE_SLOPE / (1 - MIN_MID_SPEED) - 1;
 
   // 注意：animation-timeline / animation-range 写在内联 style 上而不是组件 CSS 里，
   // 因为构建期的 CSS 压缩器会把 animation-timeline 合并回 animation 简写，
@@ -128,7 +130,8 @@
       // 当前位移（CSS 动画可能正在应用）不影响自然布局位置，需要减掉
       const currentTy = readTranslateY(pin);
       const pinTopInCell = pinRect.top - cellRect.top - currentTy;
-      const room = cellRect.height - pinTopInCell - pinHeight - CELL_BOTTOM_GAP;
+      // 可下移的最大距离：让图片块（含链接与说明）最终正好贴到卡片内容区底端
+      const room = cellRect.height - pinTopInCell - pinHeight;
 
       // 同一宽度/视口高度下只记录出现过的最小余量：
       // 展开右侧提示词卡片只会让 room 变大，不应让图片突然跳位；收起后回到原值。
@@ -141,27 +144,52 @@
         meta.minRoom = room;
       }
       const usableRoom = meta.minRoom;
-
-      // 屏幕漂移距离 D 的上限：漂移全程图片（及块底）不出视口阅读带
-      const maxDrift = Math.min(
-        viewport - imgHeight - 2 * EDGE_TOP,
-        viewport - 2 * pinHeight + imgHeight - 2 * EDGE_BOTTOM,
-      );
-      // shift ≤ usableRoom 给出 D 的第二个上限，保证图片始终留在卡片内
-      const drift = Math.min(maxDrift, usableRoom * DRIFT_PER_ROOM);
-      if (!(drift >= MIN_DRIFT)) {
+      if (!(usableRoom >= MIN_DRIFT)) {
         clearDrift(pin);
         return;
       }
 
-      const shift = drift * SHIFT_PER_DRIFT; // 块的最大位移，≤ usableRoom
-      const travel = drift + shift; // 漂移段对应的滚动路程
-      // 漂移开始/结束时图片中心对称分布在视口中心两侧
-      const startPinTop = viewport / 2 + drift / 2 - imgHeight / 2;
       const docTop = cellRect.top + scrollY + pinTopInCell;
+      const scrollMax = Math.max(0, document.documentElement.scrollHeight - viewport);
+      // 漂移开始瞬间块顶的最高（最小）屏幕坐标：
+      // 块要完整露在视口内，且滚动值不能为负（页面最顶部已越过则不做动画）
+      const startMax = Math.min(viewport - EDGE_BOTTOM - pinHeight, docTop);
+      const band = startMax - EDGE_TOP; // 块顶在屏幕上的可移动范围高度
+      if (band <= 0) {
+        clearDrift(pin);
+        return;
+      }
+
+      // 块在漂移段结束时下移 shift = usableRoom，正好贴到卡片底端。
+      // 此时屏幕位移 D 决定中段速度；默认取 D = 0.3843·room（中段 0.14×）。
+      // D 同时不能超过：屏幕可移动范围 band；以及页面剩余滚动量（保证在到达页尾前漂移能走完）。
+      const preferredDrift = usableRoom * DRIFT_PER_ROOM;
+      const pageAllowance = scrollMax - docTop + startMax - usableRoom;
+      const drift = Math.min(preferredDrift, band, pageAllowance);
+      if (!(drift >= MIN_DRIFT)) {
+        clearDrift(pin);
+        return;
+      }
+      // 视口太矮或临近页尾时，D 会被压小；若仍硬走满 room 会让中段几乎静止甚至倒退。
+      // 这种情况下保持 0.14× 速度，按可用 D 等比缩小位移量（此时确实到不了卡片最底端）。
+      let shift = usableRoom;
+      if (drift < usableRoom * DRIFT_FOR_MIN_SPEED) {
+        shift = drift / DRIFT_PER_ROOM;
+      }
+      const travel = drift + shift; // 漂移段对应的滚动路程
+
+      // 漂移起止位置：默认在可用屏幕带内上下对称，尽量落在视口中部；
+      // 若卡片靠近页尾（按对称位置会来不及走完），把起点整体下移，使漂移正好在页尾收尾。
+      let startPinTop = (startMax + EDGE_TOP + drift) / 2;
+      const latestStartTop = docTop + travel - scrollMax;
+      if (latestStartTop > startPinTop) startPinTop = latestStartTop;
+      if (startPinTop > startMax + 0.5) {
+        clearDrift(pin);
+        return;
+      }
+
       const startScroll = docTop - startPinTop;
       if (startScroll < 0) {
-        // 页面最顶部就已越过漂移窗口：保持自然滚动，避免一进页面就错位
         clearDrift(pin);
         return;
       }
