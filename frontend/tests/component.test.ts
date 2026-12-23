@@ -162,7 +162,7 @@ describe('HomeExplorer', () => {
 });
 
 describe('PageRail', () => {
-  it('auto-hides the floating rail after idle and reveals it again on scroll', async () => {
+  it('starts hidden on compact viewports, reveals on scroll, and hides after idle or an outside tap', async () => {
     vi.useFakeTimers();
     try {
       const { container } = render(PageRail, {
@@ -175,14 +175,30 @@ describe('PageRail', () => {
         },
       });
       const nav = container.querySelector('nav.page-rail');
-      expect(nav?.className).not.toContain('is-idle');
-      await vi.advanceTimersByTimeAsync(2600);
-      await tick();
+      // 窄屏初始就是隐藏状态，不需要空等定时器
       expect(nav?.className).toContain('is-idle');
+
+      // 滚动后出现，停止滚动 2.5s 再自动隐藏
       await fireEvent.scroll(window);
       await vi.advanceTimersByTimeAsync(40);
       await tick();
       expect(nav?.className).not.toContain('is-idle');
+      await vi.advanceTimersByTimeAsync(2600);
+      await tick();
+      expect(nav?.className).toContain('is-idle');
+
+      // 再次滚动出现后，点导轨自身不会收起
+      await fireEvent.scroll(window);
+      await vi.advanceTimersByTimeAsync(40);
+      await tick();
+      fireEvent.pointerDown(nav!.querySelector('.page-rail-link')!);
+      await tick();
+      expect(nav?.className).not.toContain('is-idle');
+
+      // 点导轨之外的任何地方立即收起
+      fireEvent.pointerDown(document.body);
+      await tick();
+      expect(nav?.className).toContain('is-idle');
     } finally {
       vi.useRealTimers();
     }

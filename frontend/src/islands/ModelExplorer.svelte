@@ -89,7 +89,7 @@
   </div>
 
   <div class="flex flex-wrap items-center gap-3 text-sm">
-    <span class="font-medium text-atlas-ink-soft" aria-live="polite">
+    <span data-model-results class="font-medium text-atlas-ink-soft" aria-live="polite">
       {t(locale, 'models.results', { count: filtered.length })}
     </span>
     <button type="button" class="atlas-btn px-2 py-1 text-xs" onclick={clearFilters} disabled={!hasFilters}>

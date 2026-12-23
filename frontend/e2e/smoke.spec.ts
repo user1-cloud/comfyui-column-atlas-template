@@ -4,7 +4,7 @@ test.describe('ComfyUI Column Atlas fixture smoke tests', () => {
   test('home lists all columns, searches and filters by author', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('ComfyUI 专栏图鉴');
-    await expect(page.getByText('共 2 篇专栏')).toBeVisible();
+    await expect(page.locator('[data-home-results]')).toHaveText('共 2 篇专栏');
     await expect(
       page.getByRole('heading', { name: '示例专栏：城市夜景与胶片质感' }),
     ).toBeVisible();
@@ -16,22 +16,22 @@ test.describe('ComfyUI Column Atlas fixture smoke tests', () => {
     ).toHaveCount(0);
 
     await page.getByLabel('仅显示含工作流的').uncheck();
-    await expect(page.getByText('共 3 篇专栏')).toBeVisible();
+    await expect(page.locator('[data-home-results]')).toHaveText('共 3 篇专栏');
     await expect(page.getByRole('heading', { name: '示例专栏：仅含展示图' })).toBeVisible();
 
     const search = page.getByLabel('搜索专栏');
     await search.fill('traveler');
-    await expect(page.getByText('共 1 篇专栏')).toBeVisible();
+    await expect(page.locator('[data-home-results]')).toHaveText('共 1 篇专栏');
     await expect(
       page.getByRole('heading', { name: '示例专栏：LoRA 叠层与权重对比' }),
     ).toHaveCount(0);
 
     await page.getByRole('button', { name: '清除筛选' }).click();
-    await expect(page.getByText('共 2 篇专栏')).toBeVisible();
+    await expect(page.locator('[data-home-results]')).toHaveText('共 2 篇专栏');
 
     await page.getByRole('button', { name: '按作者筛选' }).click();
     await page.getByRole('option', { name: /示例作者乙/ }).click();
-    await expect(page.getByText('共 1 篇专栏')).toBeVisible();
+    await expect(page.locator('[data-home-results]')).toHaveText('共 1 篇专栏');
     await expect(
       page.getByRole('heading', { name: '示例专栏：城市夜景与胶片质感' }),
     ).toHaveCount(0);
@@ -54,7 +54,9 @@ test.describe('ComfyUI Column Atlas fixture smoke tests', () => {
     await promptToggle.click();
     await expect(page.getByText('cinematic city street at night').first()).toBeVisible();
     await expect(promptToggle).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.getByRole('button', { name: '复制' }).first()).toBeAttached();
+    // The copy action sits inside the text box and reveals on hover.
+    await page.locator('.copy-box').first().hover();
+    await expect(page.getByRole('button', { name: '复制' }).first()).toBeVisible();
 
     // Lightbox: open, navigate with keyboard, close with Escape and restore focus.
     const trigger = page.getByRole('button', { name: '查看大图' }).first();
@@ -81,7 +83,7 @@ test.describe('ComfyUI Column Atlas fixture smoke tests', () => {
   test('models table filters, expands usage rows and clears filters', async ({ page }) => {
     await page.goto('/models/');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('模型总表');
-    await expect(page.getByText('共 3 个模型')).toBeVisible();
+    await expect(page.locator('[data-model-results]')).toHaveText('共 3 个模型');
     await expect(page.locator('tbody > tr[id^="model-"]')).toHaveCount(3);
     await expect(page.getByLabel('本地状态')).toHaveCount(0);
 
@@ -91,12 +93,12 @@ test.describe('ComfyUI Column Atlas fixture smoke tests', () => {
     await expect(expanded).toHaveAttribute('aria-expanded', 'true');
 
     await page.getByLabel('搜索模型').fill('unlisted');
-    await expect(page.getByText('共 1 个模型')).toBeVisible();
+    await expect(page.locator('[data-model-results]')).toHaveText('共 1 个模型');
     await expect(page.locator('tbody > tr[id^="model-"]')).toHaveCount(1);
     await expect(page.locator('tbody')).toContainText('unlisted-style');
 
     await page.getByRole('button', { name: '清除筛选' }).click();
-    await expect(page.getByText('共 3 个模型')).toBeVisible();
+    await expect(page.locator('[data-model-results]')).toHaveText('共 3 个模型');
   });
 
   test('about page has no integrity report', async ({ page }) => {
@@ -111,11 +113,11 @@ test.describe('ComfyUI Column Atlas fixture smoke tests', () => {
     await page.getByRole('link', { name: '切换到 English' }).click();
     await expect(page).toHaveURL(/\/en\/$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('ComfyUI Column Atlas');
-    await expect(page.getByText('2 columns')).toBeVisible();
+    await expect(page.locator('[data-home-results]')).toHaveText('2 columns');
 
     await page.goto('/en/models/');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Model index');
-    await expect(page.getByText('3 models')).toBeVisible();
+    await expect(page.locator('[data-model-results]')).toHaveText('3 models');
 
     await page.goto('/en/about/');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('About this site');
@@ -131,7 +133,7 @@ test.describe('ComfyUI Column Atlas fixture smoke tests', () => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await page.getByLabel('搜索专栏').fill('neon');
-    await expect(page.getByText('共 1 篇专栏')).toBeVisible();
+    await expect(page.locator('[data-home-results]')).toHaveText('共 1 篇专栏');
     await expect(page.getByRole('link', { name: /原文链接/ }).first()).toBeVisible();
 
     await page.goto('/models/');

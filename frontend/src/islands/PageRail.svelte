@@ -10,7 +10,7 @@
 
   let { items, locale }: Props = $props();
 
-  // 与样式里的桌面断点保持一致：低于该宽度使用右侧悬浮胶囊导轨，并启用空闲自动收起。
+  // 与样式里的桌面断点保持一致：低于该宽度使用右侧贴边悬浮刻度，并启用收起逻辑。
   const DESKTOP_QUERY = '(min-width: 1360px)';
   const IDLE_DELAY = 2500;
 
@@ -18,7 +18,8 @@
   let frame = 0;
   let idleTimer: ReturnType<typeof setTimeout> | undefined;
   let compact = $state(false);
-  let idleHidden = $state(false);
+  let idleHidden = $state(true);
+  let railEl = $state<HTMLElement | null>(null);
 
   const total = $derived(items.length);
   const activeIndex = $derived(Math.max(0, items.findIndex((item) => item.id === activeId)));
@@ -44,8 +45,18 @@
   }
 
   function reveal(): void {
-    if (compact) idleHidden = false;
+    if (!compact) return;
+    idleHidden = false;
     scheduleIdle();
+  }
+
+  // 点导轨之外的任何地方立即收起。
+  function handleOutsidePointer(event: PointerEvent): void {
+    if (!compact || idleHidden) return;
+    const target = event.target;
+    if (railEl && target instanceof Node && railEl.contains(target)) return;
+    clearIdleTimer();
+    idleHidden = true;
   }
 
   function resolveActive(): string | null {
@@ -104,12 +115,9 @@
     const desktop = window.matchMedia(DESKTOP_QUERY);
     const applyMode = (isDesktop: boolean) => {
       compact = !isDesktop;
-      idleHidden = false;
-      if (isDesktop) {
-        clearIdleTimer();
-      } else {
-        scheduleIdle();
-      }
+      clearIdleTimer();
+      // 窄屏默认处于隐藏状态，等滚动或触碰导轨后才出现；桌面端始终显示。
+      idleHidden = !isDesktop;
     };
     applyMode(desktop.matches);
     const handleModeChange = (event: MediaQueryListEvent) => applyMode(event.matches);
@@ -120,13 +128,14 @@
       activeId = hash;
     }
     updateActive();
-    scheduleIdle();
     window.addEventListener('scroll', handleScroll, { passive: true });
     window.addEventListener('resize', handleScroll);
+    window.addEventListener('pointerdown', handleOutsidePointer, { passive: true });
     return () => {
       desktop.removeEventListener('change', handleModeChange);
       window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('resize', handleScroll);
+      window.removeEventListener('pointerdown', handleOutsidePointer);
       if (frame) cancelAnimationFrame(frame);
       clearIdleTimer();
     };
@@ -147,6 +156,7 @@
 
 {#if items.length > 0}
   <nav
+    bind:this={railEl}
     class="page-rail"
     class:is-idle={compact && idleHidden}
     aria-label={t(locale, 'rail.label')}

@@ -145,7 +145,7 @@
   </div>
 
   <div class="flex flex-wrap items-center gap-3 text-sm text-atlas-muted" aria-live="polite">
-    <span class="font-medium text-atlas-ink-soft">{t(locale, 'home.results', { count: filtered.length })}</span>
+    <span data-home-results class="font-medium text-atlas-ink-soft">{t(locale, 'home.results', { count: filtered.length })}</span>
     {#if searchState === 'loading'}
       <span class="atlas-chip">… {t(locale, 'home.loading')}</span>
     {:else if searchState === 'error'}
