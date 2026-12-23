@@ -10,14 +10,42 @@
 
   let { items, locale }: Props = $props();
 
+  // 与样式里的桌面断点保持一致：低于该宽度使用右侧悬浮胶囊导轨，并启用空闲自动收起。
+  const DESKTOP_QUERY = '(min-width: 1360px)';
+  const IDLE_DELAY = 2500;
+
   let activeId = $state<string | null>(null);
   let frame = 0;
+  let idleTimer: ReturnType<typeof setTimeout> | undefined;
+  let compact = $state(false);
+  let idleHidden = $state(false);
 
   const total = $derived(items.length);
   const activeIndex = $derived(Math.max(0, items.findIndex((item) => item.id === activeId)));
 
   function pad(value: number): string {
     return String(value).padStart(2, '0');
+  }
+
+  function clearIdleTimer(): void {
+    if (idleTimer !== undefined) {
+      clearTimeout(idleTimer);
+      idleTimer = undefined;
+    }
+  }
+
+  // 窄屏悬浮导轨：停止滚动一小段时间后自动收起，重新滚动或触碰导轨时立即出现。
+  function scheduleIdle(): void {
+    clearIdleTimer();
+    if (!compact) return;
+    idleTimer = setTimeout(() => {
+      idleHidden = true;
+    }, IDLE_DELAY);
+  }
+
+  function reveal(): void {
+    if (compact) idleHidden = false;
+    scheduleIdle();
   }
 
   function resolveActive(): string | null {
@@ -47,6 +75,7 @@
     frame = requestAnimationFrame(() => {
       frame = 0;
       updateActive();
+      reveal();
     });
   }
 
@@ -65,23 +94,41 @@
     if (!el) return;
     event.preventDefault();
     activeId = item.id;
+    reveal();
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
     history.replaceState(null, '', `#${item.id}`);
   }
 
   onMount(() => {
+    const desktop = window.matchMedia(DESKTOP_QUERY);
+    const applyMode = (isDesktop: boolean) => {
+      compact = !isDesktop;
+      idleHidden = false;
+      if (isDesktop) {
+        clearIdleTimer();
+      } else {
+        scheduleIdle();
+      }
+    };
+    applyMode(desktop.matches);
+    const handleModeChange = (event: MediaQueryListEvent) => applyMode(event.matches);
+    desktop.addEventListener('change', handleModeChange);
+
     const hash = decodeURIComponent(window.location.hash.slice(1));
     if (hash && items.some((item) => item.id === hash)) {
       activeId = hash;
     }
     updateActive();
+    scheduleIdle();
     window.addEventListener('scroll', handleScroll, { passive: true });
     window.addEventListener('resize', handleScroll);
     return () => {
+      desktop.removeEventListener('change', handleModeChange);
       window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('resize', handleScroll);
       if (frame) cancelAnimationFrame(frame);
+      clearIdleTimer();
     };
   });
 
@@ -99,13 +146,18 @@
 </script>
 
 {#if items.length > 0}
-  <nav class="page-rail" aria-label={t(locale, 'rail.label')} data-page-rail>
+  <nav
+    class="page-rail"
+    class:is-idle={compact && idleHidden}
+    aria-label={t(locale, 'rail.label')}
+    data-page-rail
+  >
     <p class="page-rail-counter" aria-hidden="true">
       <span class="page-rail-current">{pad(activeIndex + 1)}</span>
       <span class="page-rail-slash">/</span>
       <span class="page-rail-total">{pad(total)}</span>
     </p>
-    <ol class="page-rail-list">
+    <ol class="page-rail-list" style:--rail-count={total}>
       {#each items as item, index (item.id)}
         {@const active = item.id === activeId}
         <li>
@@ -120,6 +172,8 @@
               label: item.label,
             })}
             onclick={(event) => handleJump(event, item)}
+            onpointerdown={reveal}
+            onfocus={reveal}
           >
             <span class="page-rail-tip" aria-hidden="true">
               <span class="page-rail-tip-label">{item.label}</span>
@@ -136,44 +190,61 @@
 {/if}
 
 <style>
+  /* 窄屏 / 手机：固定在右侧的悬浮胶囊导轨，停止滚动后自动收起（.is-idle）。 */
   .page-rail {
     position: fixed;
     top: 50%;
-    left: max(0.625rem, calc((100vw - 72rem) / 2 - 4.25rem));
+    right: calc(0.25rem + env(safe-area-inset-right, 0px));
     z-index: 20;
-    display: none;
-    width: 3.5rem;
+    display: flex;
+    width: auto;
+    max-width: 3.25rem;
+    padding: 0.4rem 0.1875rem;
+    border: 1px solid var(--atlas-border);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--atlas-surface) 82%, transparent);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
     transform: translateY(-50%);
     flex-direction: column;
-    align-items: flex-end;
-    gap: 0.625rem;
+    align-items: center;
+    gap: 0.35rem;
     user-select: none;
     pointer-events: none;
+    transition:
+      opacity 0.2s ease,
+      transform 0.2s ease,
+      visibility 0s linear 0s;
   }
 
-  @media (min-width: 1280px) {
-    .page-rail {
-      display: flex;
-    }
+  .page-rail.is-idle {
+    opacity: 0;
+    visibility: hidden;
+    transform: translate(0.75rem, -50%);
+    transition:
+      opacity 0.2s ease,
+      transform 0.2s ease,
+      visibility 0s linear 0.2s;
   }
 
   .page-rail-counter {
     display: flex;
     align-items: baseline;
-    justify-content: flex-end;
-    gap: 0.2rem;
+    justify-content: center;
+    gap: 0.1rem;
     width: 100%;
     margin: 0;
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 0.6875rem;
+    font-size: 0.5625rem;
     font-variant-numeric: tabular-nums;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.04em;
     line-height: 1;
     color: var(--atlas-subtle);
   }
 
   .page-rail-current {
-    font-size: 0.8125rem;
+    font-size: 0.6875rem;
     font-weight: 700;
     color: var(--atlas-accent);
   }
@@ -185,17 +256,25 @@
   .page-rail-list {
     display: flex;
     flex-direction: column;
-    align-items: flex-end;
-    gap: 2px;
+    align-items: center;
+    gap: 0;
     width: 100%;
+    max-height: calc(100dvh - 7.5rem);
     margin: 0;
     padding: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     list-style: none;
+    scrollbar-width: none;
+  }
+
+  .page-rail-list::-webkit-scrollbar {
+    display: none;
   }
 
   .page-rail-list li {
     display: flex;
-    justify-content: flex-end;
+    justify-content: center;
     width: 100%;
   }
 
@@ -203,11 +282,17 @@
     position: relative;
     display: flex;
     align-items: center;
-    justify-content: flex-end;
+    justify-content: center;
     width: 100%;
-    height: 12px;
+    /* 月份很多时自动压缩单条高度，尽量让整条导轨不超出视口；仍保留 16px 的最小点击高度。 */
+    height: clamp(1rem, calc((100dvh - 9rem) / var(--rail-count, 12)), 1.5rem);
+    padding: 0 0.25rem;
     text-decoration: none;
     pointer-events: auto;
+  }
+
+  .page-rail.is-idle .page-rail-link {
+    pointer-events: none;
   }
 
   .page-rail-link:focus-visible {
@@ -216,11 +301,11 @@
 
   .page-rail-bar {
     display: block;
-    width: 14px;
+    width: 10px;
     height: 3px;
     border-radius: 999px;
     background: var(--atlas-subtle);
-    opacity: 0.55;
+    opacity: 0.6;
     transition:
       width 0.18s ease,
       height 0.18s ease,
@@ -231,7 +316,7 @@
 
   .page-rail-link:hover .page-rail-bar,
   .page-rail-link:focus-visible .page-rail-bar {
-    width: 22px;
+    width: 14px;
     background: var(--atlas-muted);
     opacity: 0.95;
   }
@@ -242,61 +327,114 @@
   }
 
   .page-rail-link.is-active .page-rail-bar {
-    width: 32px;
+    width: 20px;
     height: 4px;
     background: var(--atlas-accent);
     opacity: 1;
-    box-shadow: 0 0 0 3px var(--atlas-accent-soft);
+    box-shadow: 0 0 0 2px var(--atlas-accent-soft);
   }
 
   .page-rail-tip {
-    position: absolute;
-    top: 50%;
-    left: calc(100% + 0.4rem);
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    max-width: 15rem;
-    padding: 0.4rem 0.6rem;
-    border: 1px solid var(--atlas-border);
-    border-radius: 0.5rem;
-    background: var(--atlas-surface);
-    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
-    opacity: 0;
-    visibility: hidden;
-    transform: translate(-4px, -50%);
-    transition:
-      opacity 0.15s ease,
-      transform 0.15s ease,
-      visibility 0.15s ease;
-    pointer-events: none;
-    white-space: nowrap;
+    display: none;
   }
 
-  .page-rail-link:hover .page-rail-tip,
-  .page-rail-link:focus-visible .page-rail-tip {
-    opacity: 1;
-    visibility: visible;
-    transform: translate(0, -50%);
-  }
+  /* 桌面：固定在右侧留白里的刻度导轨（镜像原来的左侧样式），悬停提示向左弹出。 */
+  @media (min-width: 1360px) {
+    .page-rail {
+      right: max(0.625rem, calc((100vw - 72rem) / 2 - 4.25rem));
+      width: 3.5rem;
+      max-width: none;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      transform: translateY(-50%);
+      align-items: flex-start;
+      gap: 0.625rem;
+      transition: none;
+    }
 
-  .page-rail-tip-label {
-    max-width: 14rem;
-    overflow: hidden;
-    font-size: 0.75rem;
-    font-weight: 600;
-    line-height: 1.3;
-    color: var(--atlas-ink);
-    text-overflow: ellipsis;
-  }
+    .page-rail-counter {
+      justify-content: flex-start;
+      gap: 0.2rem;
+      font-size: 0.6875rem;
+      letter-spacing: 0.08em;
+    }
 
-  .page-rail-tip-hint {
-    font-size: 0.6875rem;
-    line-height: 1.3;
-    color: var(--atlas-faint);
+    .page-rail-current {
+      font-size: 0.8125rem;
+    }
+
+    .page-rail-list {
+      align-items: flex-start;
+      gap: 2px;
+      max-height: none;
+      overflow: visible;
+    }
+
+    .page-rail-list li {
+      justify-content: flex-start;
+    }
+
+    .page-rail-link {
+      justify-content: flex-start;
+      height: 12px;
+      padding: 0;
+    }
+
+    .page-rail-bar {
+      width: 14px;
+      opacity: 0.55;
+    }
+
+    .page-rail-link:hover .page-rail-bar,
+    .page-rail-link:focus-visible .page-rail-bar {
+      width: 22px;
+    }
+
+    .page-rail-link.is-active .page-rail-bar {
+      width: 32px;
+      box-shadow: 0 0 0 3px var(--atlas-accent-soft);
+    }
+
+    .page-rail-tip {
+      position: absolute;
+      top: 50%;
+      right: calc(100% + 0.4rem);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      max-width: 15rem;
+      padding: 0.4rem 0.6rem;
+      border: 1px solid var(--atlas-border);
+      border-radius: 0.5rem;
+      background: var(--atlas-surface);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+      opacity: 0;
+      visibility: hidden;
+      transform: translate(4px, -50%);
+      transition:
+        opacity 0.15s ease,
+        transform 0.15s ease,
+        visibility 0.15s ease;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .page-rail-link:hover .page-rail-tip,
+    .page-rail-link:focus-visible .page-rail-tip {
+      opacity: 1;
+      visibility: visible;
+      transform: translate(0, -50%);
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .page-rail,
+    .page-rail.is-idle,
     .page-rail-bar,
     .page-rail-tip {
       transition: none;

@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
+import { tick } from 'svelte';
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import TextDisclosure from '@/islands/TextDisclosure.svelte';
 import Lightbox from '@/islands/Lightbox.svelte';
 import CopyButton from '@/islands/CopyButton.svelte';
 import ImageGallery from '@/islands/ImageGallery.svelte';
 import HomeExplorer from '@/islands/HomeExplorer.svelte';
+import PageRail from '@/islands/PageRail.svelte';
 import SelectMenu from '@/components/SelectMenu.svelte';
 import type { ImageEntry } from '@/types/data';
 import { summariesFixture } from './fixtures';
@@ -156,6 +158,34 @@ describe('HomeExplorer', () => {
     expect(sourceLink?.className).toContain('z-10');
     expect(sourceLink?.getAttribute('target')).toBe('_blank');
     expect(container.querySelector('li.atlas-card img')?.closest('a')).toBeNull();
+  });
+});
+
+describe('PageRail', () => {
+  it('auto-hides the floating rail after idle and reveals it again on scroll', async () => {
+    vi.useFakeTimers();
+    try {
+      const { container } = render(PageRail, {
+        props: {
+          locale: 'zh-CN',
+          items: [
+            { id: 'month-a', label: '2026年12月' },
+            { id: 'month-b', label: '2026年11月', hint: '2 篇专栏' },
+          ],
+        },
+      });
+      const nav = container.querySelector('nav.page-rail');
+      expect(nav?.className).not.toContain('is-idle');
+      await vi.advanceTimersByTimeAsync(2600);
+      await tick();
+      expect(nav?.className).toContain('is-idle');
+      await fireEvent.scroll(window);
+      await vi.advanceTimersByTimeAsync(40);
+      await tick();
+      expect(nav?.className).not.toContain('is-idle');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
