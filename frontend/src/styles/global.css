@@ -122,6 +122,11 @@ html.dark {
     @apply text-atlas-accent underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-atlas-accent;
   }
 
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+
   :focus-visible {
     outline: 2px solid var(--atlas-accent);
     outline-offset: 2px;
