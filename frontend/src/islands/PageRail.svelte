@@ -190,26 +190,18 @@
 {/if}
 
 <style>
-  /* 窄屏 / 手机：固定在右侧的悬浮胶囊导轨，停止滚动后自动收起（.is-idle）。 */
+  /* 窄屏 / 手机：右侧贴边的悬浮刻度导轨（与桌面同款，不加底板），停止滚动后自动收起（.is-idle）。 */
   .page-rail {
     position: fixed;
     top: 50%;
-    right: calc(0.25rem + env(safe-area-inset-right, 0px));
+    right: calc(0.375rem + env(safe-area-inset-right, 0px));
     z-index: 20;
     display: flex;
     width: auto;
-    max-width: 3.25rem;
-    padding: 0.4rem 0.1875rem;
-    border: 1px solid var(--atlas-border);
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--atlas-surface) 82%, transparent);
-    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
     transform: translateY(-50%);
     flex-direction: column;
-    align-items: center;
-    gap: 0.35rem;
+    align-items: flex-end;
+    gap: 0.375rem;
     user-select: none;
     pointer-events: none;
     transition:
@@ -231,7 +223,7 @@
   .page-rail-counter {
     display: flex;
     align-items: baseline;
-    justify-content: center;
+    justify-content: flex-end;
     gap: 0.1rem;
     width: 100%;
     margin: 0;
@@ -241,6 +233,9 @@
     letter-spacing: 0.04em;
     line-height: 1;
     color: var(--atlas-subtle);
+    text-shadow:
+      0 0 3px var(--atlas-bg),
+      0 0 1px var(--atlas-bg);
   }
 
   .page-rail-current {
@@ -256,10 +251,10 @@
   .page-rail-list {
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items: flex-end;
     gap: 0;
     width: 100%;
-    max-height: calc(100dvh - 7.5rem);
+    max-height: calc(100dvh - 14rem);
     margin: 0;
     padding: 0;
     overflow-y: auto;
@@ -274,7 +269,7 @@
 
   .page-rail-list li {
     display: flex;
-    justify-content: center;
+    justify-content: flex-end;
     width: 100%;
   }
 
@@ -282,11 +277,11 @@
     position: relative;
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-end;
     width: 100%;
     /* 月份很多时自动压缩单条高度，尽量让整条导轨不超出视口；仍保留 16px 的最小点击高度。 */
-    height: clamp(1rem, calc((100dvh - 9rem) / var(--rail-count, 12)), 1.5rem);
-    padding: 0 0.25rem;
+    height: clamp(1rem, calc((100dvh - 14rem) / var(--rail-count, 12)), 1.5rem);
+    padding: 0;
     text-decoration: none;
     pointer-events: auto;
   }
@@ -306,6 +301,8 @@
     border-radius: 999px;
     background: var(--atlas-subtle);
     opacity: 0.6;
+    /* 无底板悬浮在卡片/图片上方时，用背景色细描边保证刻度可见。 */
+    filter: drop-shadow(0 0 1px var(--atlas-bg)) drop-shadow(0 0 2px var(--atlas-bg));
     transition:
       width 0.18s ease,
       height 0.18s ease,
@@ -362,6 +359,7 @@
       gap: 0.2rem;
       font-size: 0.6875rem;
       letter-spacing: 0.08em;
+      text-shadow: none;
     }
 
     .page-rail-current {
@@ -388,6 +386,7 @@
     .page-rail-bar {
       width: 14px;
       opacity: 0.55;
+      filter: none;
     }
 
     .page-rail-link:hover .page-rail-bar,
