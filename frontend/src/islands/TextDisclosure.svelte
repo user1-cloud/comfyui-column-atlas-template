@@ -33,11 +33,12 @@
 </script>
 
 <div
-  class="min-w-0 w-full max-w-full overflow-hidden rounded-lg border border-atlas-border bg-atlas-soft/60 shadow-sm"
+  class="disclosure min-w-0 w-full max-w-full overflow-hidden rounded-lg border border-atlas-border-strong/80 bg-atlas-soft/60 shadow-sm"
+  class:is-open={open}
 >
   <button
     type="button"
-    class="disclosure-header flex w-full min-w-0 items-center gap-2.5 px-3.5 py-2.5 text-left"
+    class="disclosure-header flex w-full min-w-0 items-center gap-2 px-3 py-2 text-left"
     aria-expanded={open}
     aria-controls={panelId}
     onclick={() => (open = !open)}
@@ -45,7 +46,7 @@
     {#if chip}
       <span class="atlas-chip shrink-0">{label}</span>
     {:else}
-      <span class="min-w-0 text-[13px] font-semibold tracking-wide text-atlas-ink-soft">{label}</span>
+      <span class="min-w-0 text-[13px] font-semibold tracking-wide text-atlas-ink">{label}</span>
     {/if}
     {#if meta}
       <span class="min-w-0 truncate text-xs text-atlas-faint">{meta}</span>
@@ -53,10 +54,10 @@
     <span class="disclosure-chevron ml-auto" aria-hidden="true">
       <svg
         viewBox="0 0 20 20"
-        class="h-4 w-4"
+        class="h-3.5 w-3.5"
         fill="none"
         stroke="currentColor"
-        stroke-width="2"
+        stroke-width="2.2"
         stroke-linecap="round"
         stroke-linejoin="round"
       >
@@ -66,11 +67,11 @@
   </button>
 
   {#if open}
-    <div id={panelId} class="disclosure-panel min-w-0 border-t border-atlas-border px-3.5 py-3">
+    <div id={panelId} class="disclosure-panel min-w-0 border-t border-atlas-border px-3 py-2.5">
       {#if hasText}
         <div class="copy-box min-w-0">
           <pre
-            class="disclosure-text max-h-96 w-full max-w-full overflow-auto rounded-md border border-atlas-border/70 bg-atlas-surface p-3 pr-24 font-mono text-xs leading-relaxed whitespace-pre-wrap text-atlas-ink-soft">{displayText}</pre>
+            class="disclosure-text max-h-80 w-full max-w-full overflow-auto rounded-md border border-atlas-border/70 bg-atlas-surface p-2.5 pr-20 font-mono text-xs leading-relaxed whitespace-pre-wrap text-atlas-ink-soft">{displayText}</pre>
           <div class="copy-slot">
             <CopyButton
               text={displayText}
@@ -88,6 +89,21 @@
 </div>
 
 <style>
+  .disclosure {
+    transition:
+      border-color 0.15s ease,
+      box-shadow 0.15s ease;
+  }
+
+  .disclosure:hover,
+  .disclosure.is-open {
+    border-color: var(--atlas-accent);
+  }
+
+  .disclosure.is-open {
+    box-shadow: 0 0 0 3px var(--atlas-accent-soft);
+  }
+
   .disclosure-header {
     cursor: pointer;
     transition: background-color 0.15s ease;
@@ -104,42 +120,40 @@
 
   .disclosure-chevron {
     display: inline-flex;
-    width: 2rem;
-    height: 2rem;
+    width: 1.5rem;
+    height: 1.5rem;
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    border: 1px solid var(--atlas-border);
-    border-radius: 0.5rem;
-    background: var(--atlas-surface);
-    color: var(--atlas-muted);
+    border-radius: 999px;
+    background: var(--atlas-accent-soft);
+    color: var(--atlas-accent);
     transition:
       transform 0.18s ease,
       color 0.15s ease,
-      border-color 0.15s ease,
       background-color 0.15s ease;
   }
 
-  .disclosure-header:hover .disclosure-chevron {
-    border-color: var(--atlas-border-strong);
-    color: var(--atlas-ink-soft);
+  .disclosure:hover .disclosure-chevron,
+  .disclosure-header:focus-visible .disclosure-chevron {
+    background: var(--atlas-accent);
+    color: var(--atlas-on-accent);
   }
 
-  .disclosure-header[aria-expanded='true'] .disclosure-chevron {
-    border-color: transparent;
-    background: var(--atlas-accent-soft);
-    color: var(--atlas-accent);
+  .disclosure.is-open .disclosure-chevron {
+    background: var(--atlas-accent);
+    color: var(--atlas-on-accent);
     transform: rotate(180deg);
   }
 
   .disclosure-panel {
-    animation: disclosure-reveal 0.16s ease-out;
+    animation: disclosure-reveal 0.14s ease-out;
   }
 
   @keyframes disclosure-reveal {
     from {
       opacity: 0;
-      transform: translateY(-4px);
+      transform: translateY(-2px);
     }
     to {
       opacity: 1;
@@ -186,6 +200,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .disclosure,
     .disclosure-header,
     .disclosure-chevron,
     .copy-slot {
