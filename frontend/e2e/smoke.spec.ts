@@ -47,12 +47,14 @@ test.describe('ComfyUI Column Atlas fixture smoke tests', () => {
     await expect(page.getByText('synthetic-sdxl-base.safetensors').first()).toBeVisible();
     await expect(page.locator('body')).not.toContainText(/解析状态|解析失败|未检测到工作流/);
 
-    // Prompts are collapsed by default; expanding reveals the full text.
-    const showButtons = page.getByRole('button', { name: '展开提示词' });
-    await expect(showButtons.first()).toBeVisible();
-    await showButtons.first().click();
+    // Prompts are collapsed by default; clicking the whole header expands the full text and reveals the hover copy action.
+    const promptToggle = page.getByRole('button', { name: /正向/ }).first();
+    await expect(promptToggle).toBeVisible();
+    await expect(promptToggle).toHaveAttribute('aria-expanded', 'false');
+    await promptToggle.click();
     await expect(page.getByText('cinematic city street at night').first()).toBeVisible();
-    await expect(page.getByRole('button', { name: '收起提示词' }).first()).toBeVisible();
+    await expect(promptToggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByRole('button', { name: '复制' }).first()).toBeAttached();
 
     // Lightbox: open, navigate with keyboard, close with Escape and restore focus.
     const trigger = page.getByRole('button', { name: '查看大图' }).first();
@@ -80,7 +82,7 @@ test.describe('ComfyUI Column Atlas fixture smoke tests', () => {
     await page.goto('/models/');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('模型总表');
     await expect(page.getByText('共 3 个模型')).toBeVisible();
-    await expect(page.locator('tbody > tr')).toHaveCount(3);
+    await expect(page.locator('tbody > tr[id^="model-"]')).toHaveCount(3);
     await expect(page.getByLabel('本地状态')).toHaveCount(0);
 
     await page.getByRole('button', { name: /展开 1 条使用记录/ }).first().click();
@@ -90,7 +92,7 @@ test.describe('ComfyUI Column Atlas fixture smoke tests', () => {
 
     await page.getByLabel('搜索模型').fill('unlisted');
     await expect(page.getByText('共 1 个模型')).toBeVisible();
-    await expect(page.locator('tbody > tr')).toHaveCount(1);
+    await expect(page.locator('tbody > tr[id^="model-"]')).toHaveCount(1);
     await expect(page.locator('tbody')).toContainText('unlisted-style');
 
     await page.getByRole('button', { name: '清除筛选' }).click();

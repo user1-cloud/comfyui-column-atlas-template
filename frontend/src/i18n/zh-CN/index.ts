@@ -6,6 +6,9 @@ const messages = {
   'nav.primaryLabel': '主导航',
   'nav.skipToContent': '跳到正文',
 
+  'rail.label': '页面导览',
+  'rail.jumpTo': '跳转到第 {index} / {total} 项：{label}',
+
   'locale.label': '语言',
   'locale.switchTo': '切换到 {language}',
 
@@ -71,6 +74,7 @@ const messages = {
   'detail.modelDetails': '在模型总表中查看',
   'detail.modelUnknown': '未知模型',
   'detail.tableCaption': '第 {index} 张图片的提示词与模型信息',
+  'detail.railImage': '第 {index} 张图片',
 
   'weight.title': '权重',
   'weight.model': '模型 {value}',
@@ -96,6 +100,7 @@ const messages = {
   'models.authorLabel': '按作者筛选',
   'models.all': '全部',
   'models.results': '共 {count} 个模型',
+  'models.groupCount': '{count} 个模型',
   'models.clear': '清除筛选',
   'models.thModel': '模型',
   'models.thFile': '文件名',
@@ -132,6 +137,7 @@ const messages = {
   'changelog.unavailable': '暂时无法从 GitHub 获取更新记录，可直接前往 GitHub 查看。',
   'changelog.empty': '暂无更新记录。',
   'changelog.releases': '版本发布',
+  'changelog.groupCount': '{count} 条提交',
   'changelog.commitLabel': '查看提交 {sha}',
 
   'a11y.external': '外部链接',

@@ -1,9 +1,11 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import ImageGallery from '@/islands/ImageGallery.svelte';
+import PageRail from '@/islands/PageRail.svelte';
 import { createTranslator, formatDate } from '@/i18n';
 import { localizedUrl } from '@/lib/paths';
 import type { ModelMini } from '@/types/data';
+import type { RailItem } from '@/lib/rail';
 import {
   getSiteDir,
   loadArticleDetail,
@@ -44,6 +46,12 @@ for (const model of modelRows) {
 const pageTitle = t('meta.articleTitle', { title: detail.title, site: manifest.site.title });
 const description = t('meta.descriptionArticle', { title: detail.title });
 const pathWithoutLocale = `articles/${detail.author_uid}/${detail.article_id}/`;
+
+// 文章内按图片切分：每个圆点对应图库里的一张图片。
+const railItems: RailItem[] = detail.images.map((image) => ({
+  id: `image-${image.ordinal + 1}`,
+  label: t('detail.railImage', { index: image.ordinal + 1 }),
+}));
 ---
 
 <BaseLayout
@@ -115,4 +123,5 @@ const pathWithoutLocale = `articles/${detail.author_uid}/${detail.article_id}/`;
       />
     </section>
   </article>
+  <PageRail client:load items={railItems} locale={locale} />
 </BaseLayout>

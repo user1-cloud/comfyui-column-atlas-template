@@ -4,6 +4,7 @@
   import { buildCivitaiSearchUrl, isSha256Hash } from '@/lib/models';
   import { localizedUrl } from '@/lib/paths';
   import type { LoraUsage, ModelMini } from '@/types/data';
+  import TextDisclosure from './TextDisclosure.svelte';
 
   interface Props {
     usage: LoraUsage;
@@ -48,25 +49,22 @@
     {/if}
   </div>
 
-  <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+  <div class="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
     <a href={civitaiHref} target="_blank" rel="noopener noreferrer" class="font-medium">
       {hasHash ? t(locale, 'models.civitaiHashSearch') : t(locale, 'models.civitaiSearch')} <span aria-hidden="true">↗</span>
     </a>
-    {#if sha256}
-      <details class="group/sha min-w-0 open:basis-full">
-        <summary class="inline-flex cursor-pointer list-none items-center gap-1 text-atlas-faint hover:text-atlas-body">
-          <span class="font-medium text-atlas-muted">{t(locale, 'models.thHash')}</span>
-          <span aria-hidden="true" class="inline-block transition-transform group-open/sha:rotate-90">▸</span>
-        </summary>
-        <code class="mt-1 block break-all rounded-sm bg-atlas-surface px-2 py-1 font-mono text-[11px] leading-snug text-atlas-muted">{sha256}</code>
-      </details>
-    {:else}
+    {#if !sha256}
       <span class="text-atlas-faint">
         <span class="font-medium text-atlas-muted">{t(locale, 'models.thHash')}:</span>
         {t(locale, 'models.hashNone')}
       </span>
     {/if}
   </div>
+  {#if sha256}
+    <div class="mt-1.5">
+      <TextDisclosure label={t(locale, 'models.thHash')} text={sha256} {locale} />
+    </div>
+  {/if}
   <p class="mt-1 text-[11px] leading-snug text-atlas-faint">
     {hasHash ? t(locale, 'models.civitaiHashNote') : t(locale, 'models.civitaiComputedNote')}
   </p>

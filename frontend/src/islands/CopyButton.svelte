@@ -6,9 +6,10 @@
     text: string;
     locale: string;
     compact?: boolean;
+    class?: string;
   }
 
-  let { text, locale, compact = false }: Props = $props();
+  let { text, locale, compact = false, class: className = '' }: Props = $props();
   let state = $state<'idle' | 'copied' | 'failed'>('idle');
   let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -58,6 +59,7 @@
     compact ? 'px-2 py-1 text-xs' : 'text-xs',
     state === 'copied' ? 'border-atlas-success-border bg-atlas-success-bg text-atlas-success-ink' : '',
     state === 'failed' ? 'border-atlas-danger-border bg-atlas-danger-bg text-atlas-danger-ink' : '',
+    className,
   ]).join(' ')}
   aria-live="polite"
   onclick={copy}

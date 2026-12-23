@@ -1,9 +1,11 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import SelectMenu from '@/components/SelectMenu.svelte';
+  import PageRail from './PageRail.svelte';
   import { t, formatDate } from '@/i18n';
   import { filterArticles } from '@/lib/filter';
   import { articlePathWithoutLocale, localizedUrl, withBase } from '@/lib/paths';
+  import { groupByMonth } from '@/lib/rail';
   import { buildSearchIndex, searchIds, type SearchIndex } from '@/lib/search';
   import type { AtlasArticleCard, SearchFile } from '@/types/data';
 
@@ -64,6 +66,16 @@
     authorUid = '';
     onlyWorkflow = true;
   }
+
+  // 首页按发布时间所在的月份分段，侧边导览随之跳转。
+  const monthGroups = $derived(groupByMonth(filtered, (card) => card.published_at, locale));
+  const railItems = $derived(
+    monthGroups.map((group) => ({
+      id: group.id,
+      label: group.label,
+      hint: t(locale, 'home.results', { count: group.items.length }),
+    })),
+  );
 
   const hasFilters = $derived(Boolean(query.trim() || authorUid || !onlyWorkflow));
   const authorOptions = $derived([
@@ -147,65 +159,83 @@
       <p class="mt-1 text-sm text-atlas-faint">{t(locale, 'home.noResultsHint')}</p>
     </div>
   {:else}
-    <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {#each filtered as card (card.author_uid + ':' + card.article_id)}
-        <li class="atlas-card flex h-full flex-col overflow-hidden">
-          <a
-            href={localizedUrl(locale, defaultLocale, articlePathWithoutLocale(card.author_uid, card.article_id))}
-            class="block aspect-[16/10] overflow-hidden bg-atlas-soft no-underline"
-            tabindex="-1"
-            aria-hidden="true"
-          >
-            {#if card.preview}
-              <img
-                src={withBase(card.preview.path)}
-                alt=""
-                width={card.preview.width}
-                height={card.preview.height}
-                loading="lazy"
-                decoding="async"
-                class="h-full w-full object-cover"
-              />
-            {:else}
-              <div class="flex h-full items-center justify-center text-xs text-atlas-subtle">
-                {t(locale, 'detail.noDerivative')}
-              </div>
-            {/if}
-          </a>
-          <div class="flex flex-1 flex-col gap-2 p-4">
-            <h2 class="text-base leading-snug font-semibold">
-              <a href={localizedUrl(locale, defaultLocale, articlePathWithoutLocale(card.author_uid, card.article_id))} class="text-atlas-ink no-underline hover:underline">
-                {card.title}
-              </a>
+    <div class="space-y-7">
+      {#each monthGroups as group (group.key)}
+        <section id={group.id} class="scroll-mt-24 space-y-3" aria-labelledby={`${group.id}-heading`}>
+          <div class="flex items-baseline gap-2">
+            <h2 id={`${group.id}-heading`} class="text-sm font-semibold text-atlas-ink-soft">
+              {group.label}
             </h2>
-            <p class="text-xs text-atlas-faint">
-              {card.author_name} · {t(locale, 'detail.uid', { uid: card.author_uid })}
-            </p>
-            {#if card.published_at}
-              <p class="text-xs text-atlas-faint">{t(locale, 'home.published', { date: formatDate(locale, card.published_at) })}</p>
-            {/if}
-            <div class="mt-auto flex flex-wrap gap-1.5 pt-2">
-              <span class="atlas-chip">
-                {t(locale, 'home.cardWorkflowImages', { count: card.workflow_image_count })}
-              </span>
-              <span class="atlas-chip">
-                {t(locale, 'home.cardTotalImages', { count: card.image_count })}
-              </span>
-            </div>
-            <div class="flex items-center justify-between pt-1 text-xs">
-              <a
-                href={localizedUrl(locale, defaultLocale, articlePathWithoutLocale(card.author_uid, card.article_id))}
-                class="font-medium"
-              >
-                {t(locale, 'home.readArticle')}
-              </a>
-              <a href={card.url} target="_blank" rel="noopener noreferrer" class="text-atlas-faint">
-                {t(locale, 'a11y.bilibiliSource')} <span aria-hidden="true">↗</span>
-              </a>
-            </div>
+            <span class="text-xs text-atlas-faint">
+              {t(locale, 'home.results', { count: group.items.length })}
+            </span>
           </div>
-        </li>
+          <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {#each group.items as card (card.author_uid + ':' + card.article_id)}
+              {@const href = localizedUrl(
+                locale,
+                defaultLocale,
+                articlePathWithoutLocale(card.author_uid, card.article_id),
+              )}
+              <li class="atlas-card flex h-full flex-col overflow-hidden">
+                <a
+                  {href}
+                  class="block aspect-[16/10] overflow-hidden bg-atlas-soft no-underline"
+                  tabindex="-1"
+                  aria-hidden="true"
+                >
+                  {#if card.preview}
+                    <img
+                      src={withBase(card.preview.path)}
+                      alt=""
+                      width={card.preview.width}
+                      height={card.preview.height}
+                      loading="lazy"
+                      decoding="async"
+                      class="h-full w-full object-cover"
+                    />
+                  {:else}
+                    <div class="flex h-full items-center justify-center text-xs text-atlas-subtle">
+                      {t(locale, 'detail.noDerivative')}
+                    </div>
+                  {/if}
+                </a>
+                <div class="flex flex-1 flex-col gap-2 p-4">
+                  <h3 class="text-base leading-snug font-semibold">
+                    <a {href} class="text-atlas-ink no-underline hover:underline">
+                      {card.title}
+                    </a>
+                  </h3>
+                  <p class="text-xs text-atlas-faint">
+                    {card.author_name} · {t(locale, 'detail.uid', { uid: card.author_uid })}
+                  </p>
+                  {#if card.published_at}
+                    <p class="text-xs text-atlas-faint">{t(locale, 'home.published', { date: formatDate(locale, card.published_at) })}</p>
+                  {/if}
+                  <div class="mt-auto flex flex-wrap gap-1.5 pt-2">
+                    <span class="atlas-chip">
+                      {t(locale, 'home.cardWorkflowImages', { count: card.workflow_image_count })}
+                    </span>
+                    <span class="atlas-chip">
+                      {t(locale, 'home.cardTotalImages', { count: card.image_count })}
+                    </span>
+                  </div>
+                  <div class="flex items-center justify-between pt-1 text-xs">
+                    <a {href} class="font-medium">
+                      {t(locale, 'home.readArticle')}
+                    </a>
+                    <a href={card.url} target="_blank" rel="noopener noreferrer" class="text-atlas-faint">
+                      {t(locale, 'a11y.bilibiliSource')} <span aria-hidden="true">↗</span>
+                    </a>
+                  </div>
+                </div>
+              </li>
+            {/each}
+          </ul>
+        </section>
       {/each}
-    </ul>
+    </div>
   {/if}
+
+  <PageRail items={railItems} {locale} />
 </section>

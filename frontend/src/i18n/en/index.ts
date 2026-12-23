@@ -8,6 +8,9 @@ const messages: Record<keyof typeof zhCN, string> = {
   'nav.primaryLabel': 'Primary navigation',
   'nav.skipToContent': 'Skip to content',
 
+  'rail.label': 'On this page',
+  'rail.jumpTo': 'Jump to item {index} of {total}: {label}',
+
   'locale.label': 'Language',
   'locale.switchTo': 'Switch to {language}',
 
@@ -73,6 +76,7 @@ const messages: Record<keyof typeof zhCN, string> = {
   'detail.modelDetails': 'View in model index',
   'detail.modelUnknown': 'Unknown model',
   'detail.tableCaption': 'Prompts and model details for image {index}',
+  'detail.railImage': 'Image {index}',
 
   'weight.title': 'Weight',
   'weight.model': 'Model {value}',
@@ -98,6 +102,7 @@ const messages: Record<keyof typeof zhCN, string> = {
   'models.authorLabel': 'Filter by author',
   'models.all': 'All',
   'models.results': '{count} models',
+  'models.groupCount': '{count} models',
   'models.clear': 'Clear filters',
   'models.thModel': 'Model',
   'models.thFile': 'Filename',
@@ -134,6 +139,7 @@ const messages: Record<keyof typeof zhCN, string> = {
   'changelog.unavailable': 'Could not load updates from GitHub right now; view them directly on GitHub.',
   'changelog.empty': 'No updates yet.',
   'changelog.releases': 'Releases',
+  'changelog.groupCount': '{count} commits',
   'changelog.commitLabel': 'View commit {sha}',
 
   'a11y.external': 'external link',

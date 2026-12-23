@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/svelte';
-import PromptDisclosure from '@/islands/PromptDisclosure.svelte';
+import TextDisclosure from '@/islands/TextDisclosure.svelte';
 import Lightbox from '@/islands/Lightbox.svelte';
 import CopyButton from '@/islands/CopyButton.svelte';
 import ImageGallery from '@/islands/ImageGallery.svelte';
@@ -23,15 +23,22 @@ function makeImage(imageId: string, ordinal: number): ImageEntry {
   };
 }
 
-describe('PromptDisclosure', () => {
-  it('keeps the prompt collapsed until toggled and uses accessible attributes', async () => {
-    const { container } = render(PromptDisclosure, {
-      props: { role: 'positive', text: 'a cinematic synthetic prompt', nodeId: '10', locale: 'zh-CN' },
+describe('TextDisclosure', () => {
+  it('expands from the whole header button and keeps the copy action inside the text box', async () => {
+    const { container } = render(TextDisclosure, {
+      props: {
+        label: '正向',
+        text: 'a cinematic synthetic prompt',
+        meta: '节点 10',
+        locale: 'zh-CN',
+        chip: true,
+      },
     });
     expect(screen.getByText('正向')).toBeTruthy();
     expect(container.textContent).not.toContain('a cinematic synthetic prompt');
     const button = screen.getByRole('button');
     expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(button.textContent).toContain('节点 10');
     const panelId = button.getAttribute('aria-controls');
     expect(panelId).toBeTruthy();
 
@@ -39,19 +46,28 @@ describe('PromptDisclosure', () => {
     expect(button.getAttribute('aria-expanded')).toBe('true');
     expect(container.textContent).toContain('a cinematic synthetic prompt');
     expect(container.querySelector(`[id="${panelId}"]`)?.tagName).toBe('DIV');
-    expect(screen.getByText('收起提示词')).toBeTruthy();
+    const copy = screen.getByRole('button', { name: '复制' });
+    expect(copy.closest('.copy-box')).toBeTruthy();
 
     await fireEvent.click(button);
     expect(container.textContent).not.toContain('a cinematic synthetic prompt');
   });
 
-  it('shows an empty hint for blank prompts and negative role label', async () => {
-    const { container } = render(PromptDisclosure, {
-      props: { role: 'negative', text: '   ', locale: 'en' },
+  it('uses the same component for SHA256 values and shows empty hints', async () => {
+    const hash = render(TextDisclosure, {
+      props: { label: 'SHA256', text: 'a'.repeat(64), locale: 'en' },
     });
-    expect(container.textContent).toContain('Negative');
-    await fireEvent.click(screen.getByRole('button'));
-    expect(container.textContent).toContain('(empty)');
+    expect(hash.container.textContent).toContain('SHA256');
+    expect(hash.container.textContent).not.toContain('a'.repeat(64));
+    await fireEvent.click(hash.container.querySelector('button')!);
+    expect(hash.container.textContent).toContain('a'.repeat(64));
+
+    const empty = render(TextDisclosure, {
+      props: { label: '负向', text: '   ', emptyHint: '（空）', locale: 'zh-CN', chip: true },
+    });
+    expect(empty.container.textContent).toContain('负向');
+    await fireEvent.click(empty.container.querySelector('button')!);
+    expect(empty.container.textContent).toContain('（空）');
   });
 });
 

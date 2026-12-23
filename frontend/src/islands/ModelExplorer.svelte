@@ -1,6 +1,7 @@
 <script lang="ts">
   import { t } from '@/i18n';
   import SelectMenu from '@/components/SelectMenu.svelte';
+  import PageRail from './PageRail.svelte';
   import {
     collectUsageAuthors,
     EMPTY_MODEL_FILTERS,
@@ -10,6 +11,7 @@
   import { describeWeights } from '@/lib/format';
   import { buildCivitaiSearchUrl, isSha256Hash } from '@/lib/models';
   import { articlePathWithoutLocale, localizedUrl } from '@/lib/paths';
+  import { groupModelsByInitial } from '@/lib/rail';
   import type { ModelRow } from '@/types/data';
 
   interface Props {
@@ -37,6 +39,15 @@
     authorUid,
   });
   const filtered = $derived(filterModels(models, filters));
+  // 模型总表按名称首字母分段，侧边导览按字母跳转。
+  const groups = $derived(groupModelsByInitial(filtered));
+  const railItems = $derived(
+    groups.map((group) => ({
+      id: group.id,
+      label: group.label,
+      hint: t(locale, 'models.groupCount', { count: group.rows.length }),
+    })),
+  );
   const hasFilters = $derived(Boolean(query.trim() || authorUid));
 
   function toggle(key: string): void {
@@ -105,7 +116,16 @@
           </tr>
         </thead>
         <tbody>
-          {#each filtered as model (model.model_key)}
+          {#each groups as group (group.key)}
+            <tr id={group.id} class="scroll-mt-24 border-t border-atlas-border bg-atlas-soft/70">
+              <th colspan="5" scope="colgroup" class="px-3 py-1.5 text-left text-xs font-semibold text-atlas-muted">
+                <span class="font-mono tracking-wide text-atlas-ink-soft">{group.label}</span>
+                <span class="ml-1.5 font-normal text-atlas-faint">
+                  {t(locale, 'models.groupCount', { count: group.rows.length })}
+                </span>
+              </th>
+            </tr>
+            {#each group.rows as model (model.model_key)}
             {@const hasHash = isSha256Hash(model.sha256)}
             {@const civitaiHref = buildCivitaiSearchUrl(model.marker, model.sha256)}
             {@const isOpen = Boolean(expanded[model.model_key])}
@@ -198,9 +218,12 @@
                 </td>
               </tr>
             {/if}
+            {/each}
           {/each}
         </tbody>
       </table>
     </div>
   {/if}
+
+  <PageRail items={railItems} {locale} />
 </section>

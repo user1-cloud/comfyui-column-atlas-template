@@ -28,8 +28,44 @@ function renderInline(text: string): string {
  * code and safe links. Raw HTML is escaped.
  */
 export function renderMarkdown(markdown: string): string {
+  return renderMarkdownInternal(markdown).html;
+}
+
+export interface MarkdownSection {
+  id: string;
+  label: string;
+}
+
+export interface MarkdownRenderResult {
+  html: string;
+  /** Level-2 headings in document order, each with a generated anchor id. */
+  sections: MarkdownSection[];
+}
+
+function plainInline(text: string): string {
+  return text
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .trim();
+}
+
+/**
+ * Render Markdown and give every level-2 heading a stable anchor id so a page
+ * rail can jump between sections. `renderMarkdown` keeps the plain output.
+ */
+export function renderMarkdownWithSections(
+  markdown: string,
+  sectionPrefix = 'section',
+): MarkdownRenderResult {
+  return renderMarkdownInternal(markdown, sectionPrefix);
+}
+
+function renderMarkdownInternal(markdown: string, sectionPrefix?: string): MarkdownRenderResult {
   const lines = markdown.replace(/\r\n?/g, '\n').split('\n');
   const html: string[] = [];
+  const sections: MarkdownSection[] = [];
+  let sectionCount = 0;
   let paragraph: string[] = [];
   let listItems: string[] = [];
 
@@ -58,7 +94,15 @@ export function renderMarkdown(markdown: string): string {
       flushParagraph();
       flushList();
       const level = heading[1].length;
-      html.push(`<h${level}>${renderInline(heading[2].trim())}</h${level}>`);
+      const content = heading[2].trim();
+      let idAttr = '';
+      if (sectionPrefix && level === 2) {
+        sectionCount += 1;
+        const id = `${sectionPrefix}-${sectionCount}`;
+        idAttr = ` id="${id}"`;
+        sections.push({ id, label: plainInline(content) });
+      }
+      html.push(`<h${level}${idAttr}>${renderInline(content)}</h${level}>`);
       continue;
     }
     const bullet = /^\s*[-*]\s+(.*)$/.exec(line);
@@ -72,5 +116,5 @@ export function renderMarkdown(markdown: string): string {
   }
   flushParagraph();
   flushList();
-  return html.join('\n');
+  return { html: html.join('\n'), sections };
 }

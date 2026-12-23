@@ -1,7 +1,8 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageRail from '@/islands/PageRail.svelte';
 import { createTranslator, formatDateTime } from '@/i18n';
-import { renderMarkdown } from '@/lib/markdown';
+import { renderMarkdownWithSections } from '@/lib/markdown';
 import {
   getSiteDir,
   loadAboutMarkdown,
@@ -20,7 +21,8 @@ const locale = props.locale ?? manifest.site.default_locale;
 const t = createTranslator(locale);
 
 const aboutMarkdown = loadAboutMarkdown(siteDir, locale);
-const aboutHtml = renderMarkdown(aboutMarkdown);
+const { html: aboutHtml, sections } = renderMarkdownWithSections(aboutMarkdown, 'about-section');
+const railItems = sections.map((section) => ({ id: section.id, label: section.label }));
 const buildInfo = loadBuildInfo(siteDir);
 
 const pageTitle = t('meta.aboutTitle', { site: manifest.site.title });
@@ -41,4 +43,5 @@ const description = t('meta.descriptionAbout', { site: manifest.site.title });
 
     <article class="atlas-card atlas-prose p-6" set:html={aboutHtml} />
   </div>
+  <PageRail client:load items={railItems} locale={locale} />
 </BaseLayout>

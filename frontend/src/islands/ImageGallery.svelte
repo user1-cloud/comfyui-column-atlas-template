@@ -4,7 +4,7 @@
   import type { ImageEntry, ModelMini } from '@/types/data';
   import Lightbox from './Lightbox.svelte';
   import LoraUsageCard from './LoraUsageCard.svelte';
-  import PromptDisclosure from './PromptDisclosure.svelte';
+  import TextDisclosure from './TextDisclosure.svelte';
 
   interface Props {
     locale: string;
@@ -22,7 +22,7 @@
   <p class="text-sm text-atlas-faint">{t(locale, 'image.dialogHint')}</p>
   {#each images as image, i (image.image_id)}
     {@const shown = image.derivatives?.preview ?? null}
-    <figure class="atlas-card" id={`image-${image.ordinal + 1}`}>
+    <figure class="atlas-card scroll-mt-24" id={`image-${image.ordinal + 1}`}>
       <div class="flex flex-wrap items-center gap-2 border-b border-atlas-border px-4 py-3">
         <h3 class="text-sm font-semibold text-atlas-ink">
           {t(locale, 'models.imageOrdinal', { index: image.ordinal + 1 })}
@@ -73,10 +73,20 @@
             {#if image.prompt_entries.length > 0}
               <div class="space-y-2">
                 {#each image.prompt_entries as entry, entryIndex (`${entry.role}-${entry.source_node_id}-${entryIndex}`)}
-                  <PromptDisclosure
-                    role={entry.role}
+                  {@const roleLabel =
+                    entry.role === 'positive'
+                      ? t(locale, 'detail.promptPositive')
+                      : entry.role === 'negative'
+                        ? t(locale, 'detail.promptNegative')
+                        : t(locale, 'detail.promptOther')}
+                  <TextDisclosure
+                    label={roleLabel}
                     text={entry.text}
-                    nodeId={entry.source_node_id}
+                    meta={entry.source_node_id
+                      ? t(locale, 'detail.node', { node: entry.source_node_id })
+                      : undefined}
+                    emptyHint={t(locale, 'detail.promptEmpty')}
+                    chip
                     {locale}
                   />
                 {/each}

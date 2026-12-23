@@ -188,6 +188,10 @@ html.dark {
     @apply mt-5 mb-2 text-base font-semibold;
   }
 
+  .atlas-prose :is(h1, h2, h3, h4, h5, h6)[id] {
+    scroll-margin-top: 6rem;
+  }
+
   .atlas-prose p {
     @apply my-3 leading-7 text-atlas-body;
   }
