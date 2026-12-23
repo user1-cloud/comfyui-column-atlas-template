@@ -18,20 +18,21 @@
   let { locale, defaultLocale, title, images, models }: Props = $props();
   let activeIndex = $state<number | null>(null);
 
-  // 图片在卡片里滚动时固定在视口正中（而不是吸在顶部），
-  // 并用一条随滚动进度平滑插值的细线提示当前读到这张卡片的哪里。
-  const PIN_MIN_TOP = 80; // 避开顶部吸顶导航（5rem）
-  const PIN_BOTTOM_GAP = 16;
-  const PIN_SETTLE = 0.16;
+  // 桌面上图片不再固定不动：卡片滚动时，图片的屏幕纵坐标由滚动进度
+  // 经分段 Hermite 平滑曲线插值得到——以约 14% 的滚动速度从视口中下部
+  // 缓慢上漂到中上部，首尾缓入缓出并自然衔接普通滚动。
+  const DRIFT_SPEED = 0.14; // 缓慢漂移时相对滚动的速度
+  const BLEND = 0.16; // 首尾缓入、缓出段在全程中的占比
+  const EDGE_TOP = 80; // 避开吸顶导航（5rem）
+  const EDGE_BOTTOM = 16;
   const DESKTOP_QUERY = '(min-width: 64rem)';
   const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+  const CURVE_SLOPE = 1 / (1 - BLEND); // 中段 offset 对归一路程的斜率
+  const ROOM_RATIO = (1 - DRIFT_SPEED) * (1 - BLEND); // 可用余量占整段滚动距离的比例
 
   let figures: (HTMLElement | undefined)[] = [];
   let pins: (HTMLElement | undefined)[] = [];
-  let fills: (HTMLElement | undefined)[] = [];
   let frame = 0;
-  const pinTops = new Map<number, number>();
-  const shownProgress = new Map<number, number>();
 
   function trackFigure(index: number) {
     return (node: HTMLElement): void => {
@@ -45,19 +46,20 @@
     };
   }
 
-  function trackFill(index: number) {
-    return (node: HTMLElement): void => {
-      fills[index] = node;
-    };
-  }
-
   function clamp01(value: number): number {
     return value < 0 ? 0 : value > 1 ? 1 : value;
   }
 
-  function smoothCurve(value: number): number {
-    // 平滑曲线插值（smoothstep）：进度线加速→减速，而不是生硬地线性推进。
-    return value * value * (3 - 2 * value);
+  // 归一路程 u∈[0,1] → 位移比例 F(u)。
+  // 首尾段为二次缓入缓出（斜率 0→CURVE_SLOPE 与 CURVE_SLOPE→0），中段斜率恒定，
+  // 因此屏幕位置对滚动是一阶连续（C1）的，且全程单调向上、不回头、不顿挫。
+  function curve(u: number): number {
+    if (u <= 0) return 0;
+    if (u >= 1) return 1;
+    if (u < BLEND) return (CURVE_SLOPE * u * u) / (2 * BLEND);
+    if (u <= 1 - BLEND) return CURVE_SLOPE * (BLEND / 2 + (u - BLEND));
+    const rest = 1 - u;
+    return 1 - (CURVE_SLOPE * rest * rest) / (2 * BLEND);
   }
 
   function updateGallery(): void {
@@ -67,51 +69,47 @@
       typeof window.matchMedia === 'function'
         ? (query: string) => window.matchMedia(query).matches
         : () => false;
-    if (!matches(DESKTOP_QUERY)) return;
-
-    const reduceMotion = matches(REDUCED_MOTION_QUERY);
+    const animate = matches(DESKTOP_QUERY) && !matches(REDUCED_MOTION_QUERY);
     const viewport = window.innerHeight;
-    let animating = false;
+    const scrollY = window.scrollY || 0;
 
-    for (let index = 0; index < figures.length; index += 1) {
-      const figure = figures[index];
-      const pin = pins[index];
-      const fill = fills[index];
-      if (!figure || !pin || !fill) continue;
+    for (const pin of pins) {
+      if (!pin) continue;
+      if (!animate) {
+        if (pin.style.transform) pin.style.transform = '';
+        continue;
+      }
       const cell = pin.parentElement;
-      if (!cell) continue;
-
       const media = pin.querySelector<HTMLElement>('[data-gallery-media]');
-      const focusHeight = media?.offsetHeight ?? pin.offsetHeight;
+      if (!cell || !media) continue;
+
+      const imgHeight = media.offsetHeight;
       const pinHeight = pin.offsetHeight;
-      const upper = Math.max(0, viewport - PIN_BOTTOM_GAP - pinHeight);
-      let top = viewport / 2 - focusHeight / 2;
-      top = Math.min(Math.max(top, Math.min(PIN_MIN_TOP, upper)), upper);
-      const rounded = Math.round(top);
-      if (pinTops.get(index) !== rounded) {
-        pinTops.set(index, rounded);
-        pin.style.setProperty('--pin-top', `${rounded}px`);
+      const cellRect = cell.getBoundingClientRect();
+      const room = cellRect.height - pinHeight;
+      if (imgHeight <= 0 || pinHeight <= 0 || room <= 24) {
+        if (pin.style.transform) pin.style.transform = '';
+        continue;
       }
 
-      const bar = fill.parentElement;
-      const rect = cell.getBoundingClientRect();
-      const room = rect.height - pinHeight;
-      const hasRoom = room > 8;
-      if (bar) bar.style.opacity = hasRoom ? '1' : '0';
-
-      // 图片中心到达视口中心后开始吸住，并在卡片读完时自然离开。
-      const raw = hasRoom ? clamp01((rounded - rect.top) / room) : 0;
-      const target = smoothCurve(raw);
-      const current = shownProgress.get(index) ?? 0;
-      const next = reduceMotion ? target : current + (target - current) * PIN_SETTLE;
-      const settled = Math.abs(target - next) < 0.001;
-      const value = settled ? target : next;
-      shownProgress.set(index, value);
-      if (!settled) animating = true;
-      fill.style.transform = `scaleX(${value.toFixed(4)})`;
+      const trip = room / ROOM_RATIO; // 缓漂段的滚动路程
+      const fullDrift = trip - room;
+      const maxDrift = Math.min(
+        viewport - 2 * EDGE_BOTTOM + imgHeight - 2 * pinHeight,
+        viewport - imgHeight - 2 * EDGE_TOP,
+      );
+      const drift = Math.min(fullDrift, maxDrift);
+      if (drift <= 16) {
+        if (pin.style.transform) pin.style.transform = '';
+        continue;
+      }
+      const offsetRoom = trip - drift;
+      const startTop = viewport / 2 + drift / 2 - imgHeight / 2; // 缓漂开始时块顶的屏幕位置
+      const startScroll = cellRect.top + scrollY - startTop;
+      const u = clamp01((scrollY - startScroll) / trip);
+      const offset = u >= 1 ? offsetRoom : offsetRoom * curve(u);
+      pin.style.transform = offset > 0.01 ? `translate3d(0, ${offset.toFixed(2)}px, 0)` : '';
     }
-
-    if (animating) frame = requestAnimationFrame(updateGallery);
   }
 
   function requestUpdate(): void {
@@ -151,7 +149,7 @@
 
       <div class="grid gap-4 p-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start">
         <div class="min-w-0 lg:self-stretch">
-          <div class="gallery-pin space-y-2 lg:sticky lg:self-start" {@attach trackPin(i)}>
+          <div class="gallery-pin space-y-2" {@attach trackPin(i)}>
             {#if shown}
               <button
                 type="button"
@@ -190,12 +188,6 @@
               </a>
             </div>
             <p class="text-xs text-atlas-faint">{t(locale, 'detail.originalNote')}</p>
-            <div
-              class="gallery-progress hidden h-[3px] w-full overflow-hidden rounded-full bg-atlas-border lg:block"
-              aria-hidden="true"
-            >
-              <span class="gallery-progress-fill" {@attach trackFill(i)}></span>
-            </div>
           </div>
         </div>
 
@@ -271,29 +263,14 @@
 <Lightbox images={images} bind:index={activeIndex} {locale} {title} />
 
 <style>
-  /* Desktop: the pin sticks with its centre at the viewport centre once the image reaches it. */
   .gallery-pin {
-    top: var(--pin-top, 5rem);
-  }
-
-  .gallery-progress {
-    transition: opacity 0.2s ease;
-  }
-
-  .gallery-progress-fill {
-    display: block;
-    width: 100%;
-    height: 100%;
-    border-radius: inherit;
-    background: var(--atlas-accent);
-    transform: scaleX(0);
-    transform-origin: 0 50%;
     will-change: transform;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .gallery-progress {
-      transition: none;
+    .gallery-pin {
+      transform: none !important;
+      will-change: auto;
     }
   }
 </style>

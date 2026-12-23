@@ -97,7 +97,7 @@ describe('ImageGallery', () => {
     expect(container.textContent).toContain('暂无基础模型');
     expect(container.textContent).not.toMatch(/解析|失败|未检测|状态|工作流/);
     expect(container.querySelector('.gallery-pin')).toBeTruthy();
-    expect(container.querySelector('.gallery-progress-fill')).toBeTruthy();
+    expect(container.querySelector('.gallery-progress-fill')).toBeNull();
   });
 });
 
