@@ -4,8 +4,10 @@ import TextDisclosure from '@/islands/TextDisclosure.svelte';
 import Lightbox from '@/islands/Lightbox.svelte';
 import CopyButton from '@/islands/CopyButton.svelte';
 import ImageGallery from '@/islands/ImageGallery.svelte';
+import HomeExplorer from '@/islands/HomeExplorer.svelte';
 import SelectMenu from '@/components/SelectMenu.svelte';
 import type { ImageEntry } from '@/types/data';
+import { summariesFixture } from './fixtures';
 
 function makeImage(imageId: string, ordinal: number): ImageEntry {
   return {
@@ -123,6 +125,37 @@ describe('SelectMenu', () => {
     expect(trigger.textContent).toContain('Synthetic Author One');
     expect(screen.queryByRole('listbox')).toBeNull();
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
+  });
+});
+
+describe('HomeExplorer', () => {
+  it('stretches the article link over the whole card and keeps only the external source link above it', () => {
+    const card = {
+      ...summariesFixture[0],
+      author_name: 'Synthetic Author One',
+      author_profile_url: 'https://example.invalid/profile',
+    };
+    const { container } = render(HomeExplorer, {
+      props: {
+        locale: 'zh-CN',
+        defaultLocale: 'zh-CN',
+        cards: [card],
+        authors: [{ uid: card.author_uid, name: card.author_name }],
+        searchUrl: '/search/index.json',
+      },
+    });
+    const item = container.querySelector('li.atlas-card');
+    expect(item?.className).toContain('relative');
+    const links = Array.from(container.querySelectorAll('li.atlas-card a'));
+    expect(links).toHaveLength(2);
+    const articleLink = links.find((link) => link.getAttribute('href')?.includes(card.article_id));
+    const sourceLink = links.find((link) => link.getAttribute('href') === card.url);
+    expect(articleLink?.className).toContain('after:absolute');
+    expect(articleLink?.className).toContain('after:inset-0');
+    expect(sourceLink?.className).toContain('relative');
+    expect(sourceLink?.className).toContain('z-10');
+    expect(sourceLink?.getAttribute('target')).toBe('_blank');
+    expect(container.querySelector('li.atlas-card img')?.closest('a')).toBeNull();
   });
 });
 

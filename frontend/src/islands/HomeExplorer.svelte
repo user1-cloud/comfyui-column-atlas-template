@@ -177,13 +177,10 @@
                 defaultLocale,
                 articlePathWithoutLocale(card.author_uid, card.article_id),
               )}
-              <li class="atlas-card flex h-full flex-col overflow-hidden">
-                <a
-                  {href}
-                  class="block aspect-[16/10] overflow-hidden bg-atlas-soft no-underline"
-                  tabindex="-1"
-                  aria-hidden="true"
-                >
+              <li
+                class="atlas-card group relative flex h-full flex-col overflow-hidden transition hover:border-atlas-border-strong hover:shadow-md focus-within:border-atlas-border-strong"
+              >
+                <div class="aspect-[16/10] overflow-hidden bg-atlas-soft" aria-hidden="true">
                   {#if card.preview}
                     <img
                       src={withBase(card.preview.path)}
@@ -192,17 +189,20 @@
                       height={card.preview.height}
                       loading="lazy"
                       decoding="async"
-                      class="h-full w-full object-cover"
+                      class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                     />
                   {:else}
                     <div class="flex h-full items-center justify-center text-xs text-atlas-subtle">
                       {t(locale, 'detail.noDerivative')}
                     </div>
                   {/if}
-                </a>
+                </div>
                 <div class="flex flex-1 flex-col gap-2 p-4">
                   <h3 class="text-base leading-snug font-semibold">
-                    <a {href} class="text-atlas-ink no-underline hover:underline">
+                    <a
+                      {href}
+                      class="text-atlas-ink no-underline after:absolute after:inset-0 after:content-[''] group-hover:underline"
+                    >
                       {card.title}
                     </a>
                   </h3>
@@ -221,10 +221,15 @@
                     </span>
                   </div>
                   <div class="flex items-center justify-between pt-1 text-xs">
-                    <a {href} class="font-medium">
-                      {t(locale, 'home.readArticle')}
-                    </a>
-                    <a href={card.url} target="_blank" rel="noopener noreferrer" class="text-atlas-faint">
+                    <span class="font-medium text-atlas-accent group-hover:underline" aria-hidden="true">
+                      {t(locale, 'home.readArticle')} <span aria-hidden="true">→</span>
+                    </span>
+                    <a
+                      href={card.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="relative z-10 text-atlas-faint"
+                    >
                       {t(locale, 'a11y.bilibiliSource')} <span aria-hidden="true">↗</span>
                     </a>
                   </div>

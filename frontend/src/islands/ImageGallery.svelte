@@ -151,39 +151,50 @@
 
       const docTop = cellRect.top + scrollY + pinTopInCell;
       const scrollMax = Math.max(0, document.documentElement.scrollHeight - viewport);
-      // 漂移开始瞬间块顶的最高（最小）屏幕坐标：
-      // 块要完整露在视口内，且滚动值不能为负（页面最顶部已越过则不做动画）
-      const startMax = Math.min(viewport - EDGE_BOTTOM - pinHeight, docTop);
-      const band = startMax - EDGE_TOP; // 块顶在屏幕上的可移动范围高度
-      if (band <= 0) {
+      // 漂移开始瞬间块顶坐标（屏幕 px）的两个上限，都不能超过 docTop（否则起始滚动为负）：
+      // - startMaxFull：整个块（图片 + 外链 + 说明）完整露在视口内；
+      // - startMaxWide：浏览器放大后视口变矮时放宽，允许块底略低于视口，但图片至少 ~85% 可见。
+      const startMaxFull = Math.min(viewport - EDGE_BOTTOM - pinHeight, docTop);
+      const startMaxWide = Math.min(viewport - imgHeight * 0.15, docTop);
+      const wideBand = startMaxWide - EDGE_TOP;
+      if (wideBand <= 0) {
         clearDrift(pin);
         return;
       }
 
       // 块在漂移段结束时下移 shift = usableRoom，正好贴到卡片底端。
-      // 此时屏幕位移 D 决定中段速度；默认取 D = 0.3843·room（中段 0.14×）。
-      // D 同时不能超过：屏幕可移动范围 band；以及页面剩余滚动量（保证在到达页尾前漂移能走完）。
+      // 屏幕位移 D 决定中段速度：默认 0.3843·room（中段 0.14×）。
+      // 视口很矮（如浏览器放大到 150%+，但仍两列）时，为让图片在漂移开始时尽量完整可见，
+      // 把 D 缩到「起点图片刚好贴视口底」的值，但绝不低于仍能保持正向慢速的下限。
       const preferredDrift = usableRoom * DRIFT_PER_ROOM;
-      const pageAllowance = scrollMax - docTop + startMax - usableRoom;
-      const drift = Math.min(preferredDrift, band, pageAllowance);
+      const minDriftForSpeed = usableRoom * DRIFT_FOR_MIN_SPEED;
+      const visDrift = viewport - EDGE_TOP - imgHeight;
+      const wantedDrift = Math.min(preferredDrift, Math.max(visDrift, minDriftForSpeed));
+      // D 还受可用屏幕带与页面剩余滚动量限制（保证在页尾前走完）
+      const pageAllowance = scrollMax - docTop + startMaxWide - usableRoom;
+      const drift = Math.min(wantedDrift, wideBand, pageAllowance);
       if (!(drift >= MIN_DRIFT)) {
         clearDrift(pin);
         return;
       }
-      // 视口太矮或临近页尾时，D 会被压小；若仍硬走满 room 会让中段几乎静止甚至倒退。
-      // 这种情况下保持 0.14× 速度，按可用 D 等比缩小位移量（此时确实到不了卡片最底端）。
+      // 只有页面剩余滚动量不足（接近页尾的极短页面）才会低于速度下限：
+      // 此时保持 0.14× 速度并等比缩小位移量，避免出现几乎静止或倒退。
       let shift = usableRoom;
-      if (drift < usableRoom * DRIFT_FOR_MIN_SPEED) {
+      if (drift < minDriftForSpeed) {
         shift = drift / DRIFT_PER_ROOM;
       }
       const travel = drift + shift; // 漂移段对应的滚动路程
 
-      // 漂移起止位置：默认在可用屏幕带内上下对称，尽量落在视口中部；
-      // 若卡片靠近页尾（按对称位置会来不及走完），把起点整体下移，使漂移正好在页尾收尾。
-      let startPinTop = (startMax + EDGE_TOP + drift) / 2;
+      // 起点：块完整放得下时，在可用屏幕带内上下对称（漂移尽量围绕视口中部）；
+      // 视口太矮放不下整个块时，取最靠上（图片最可见）的位置，即让终点块顶正好落在 EDGE_TOP。
+      let startPinTop =
+        startMaxFull >= EDGE_TOP + drift
+          ? (startMaxFull + EDGE_TOP + drift) / 2
+          : EDGE_TOP + drift;
+      // 若卡片靠近页尾（对称/最上位置会来不及走完），把起点整体下移，使漂移正好在页尾收尾。
       const latestStartTop = docTop + travel - scrollMax;
       if (latestStartTop > startPinTop) startPinTop = latestStartTop;
-      if (startPinTop > startMax + 0.5) {
+      if (startPinTop > startMaxWide + 0.5) {
         clearDrift(pin);
         return;
       }
