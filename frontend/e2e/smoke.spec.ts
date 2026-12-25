@@ -128,6 +128,21 @@ test.describe('ComfyUI Column Atlas fixture smoke tests', () => {
     await expect(page).toHaveURL(/\/articles\/900000000002\/1000002\/$/);
   });
 
+  test('page rail shows its label tooltip on hover below the desktop breakpoint', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.goto('/');
+    const rail = page.locator('nav.page-rail');
+    // 窄屏导轨初始隐藏，滚动后唤出刻度。
+    await page.mouse.wheel(0, 400);
+    await expect(rail).not.toHaveClass(/is-idle/);
+    const link = rail.locator('.page-rail-link').first();
+    await link.hover();
+    const tip = rail.locator('.page-rail-tip');
+    await expect(tip).toBeVisible();
+    await expect(tip).toContainText('年');
+    await expect(tip).toContainText('篇专栏');
+  });
+
   test('mobile viewport keeps content readable without horizontal page overflow', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');

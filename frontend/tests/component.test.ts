@@ -258,6 +258,47 @@ describe('PageRail', () => {
       vi.useRealTimers();
     }
   });
+
+  it('shows the tooltip on mouse hover regardless of rail mode and flashes it briefly on touch tap', async () => {
+    vi.useFakeTimers();
+    try {
+      const { container } = render(PageRail, {
+        props: {
+          locale: 'zh-CN',
+          items: [
+            { id: 'month-a', label: '2026年12月', hint: '2 篇专栏' },
+            { id: 'month-b', label: '2026年11月' },
+          ],
+        },
+      });
+      const nav = container.querySelector('nav.page-rail')!;
+      const links = nav.querySelectorAll('.page-rail-link');
+
+      // 测试环境为窄屏：滚动唤出导轨后，鼠标悬停同样显示提示，移出即隐藏。
+      await fireEvent.scroll(window);
+      await vi.advanceTimersByTimeAsync(40);
+      await tick();
+      await fireEvent.pointerEnter(links[0], { pointerType: 'mouse' });
+      await tick();
+      const tip = nav.querySelector('.page-rail-tip');
+      expect(tip?.textContent).toContain('2026年12月');
+      expect(tip?.textContent).toContain('2 篇专栏');
+      await fireEvent.pointerLeave(links[0], { pointerType: 'mouse' });
+      await tick();
+      expect(nav.querySelector('.page-rail-tip')).toBeNull();
+
+      // 触屏点按：短暂显示被点项文字，超时后消失；不显示另一项的提示。
+      await fireEvent.pointerDown(links[1], { pointerType: 'touch' });
+      await tick();
+      expect(nav.querySelector('.page-rail-tip')?.textContent).toContain('2026年11月');
+      expect(nav.querySelector('.page-rail-tip')?.textContent).not.toContain('2 篇专栏');
+      await vi.advanceTimersByTimeAsync(1900);
+      await tick();
+      expect(nav.querySelector('.page-rail-tip')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe('Lightbox', () => {

@@ -10,19 +10,25 @@
 
   let { items, locale }: Props = $props();
 
-  // 与样式里的桌面断点保持一致：低于该宽度使用右侧贴边悬浮刻度，并启用收起逻辑。
+  // 布局断点（CSS 像素，已自动计入系统缩放）：低于该宽度时右侧留白放不下常驻导轨，
+  // 改用贴边悬浮刻度并启用自动收起。提示浮层只取决于设备是否支持悬停，与宽度无关。
   const DESKTOP_QUERY = '(min-width: 1360px)';
   const IDLE_DELAY = 2500;
+  const FLASH_DELAY = 1800;
 
   let activeId = $state<string | null>(null);
   let frame = 0;
   let idleTimer: ReturnType<typeof setTimeout> | undefined;
+  let flashTimer: ReturnType<typeof setTimeout> | undefined;
   let compact = $state(false);
   let idleHidden = $state(true);
   let railEl = $state<HTMLElement | null>(null);
+  let tipId = $state<string | null>(null);
+  let tipTop = $state(0);
 
   const total = $derived(items.length);
   const activeIndex = $derived(Math.max(0, items.findIndex((item) => item.id === activeId)));
+  const tipItem = $derived(items.find((item) => item.id === tipId) ?? null);
 
   function pad(value: number): string {
     return String(value).padStart(2, '0');
@@ -50,13 +56,70 @@
     scheduleIdle();
   }
 
+  function clearFlashTimer(): void {
+    if (flashTimer !== undefined) {
+      clearTimeout(flashTimer);
+      flashTimer = undefined;
+    }
+  }
+
+  // 提示浮层挂在导轨外层、按目标刻度的位置单独定位，避免被可滚动的刻度列表裁切。
+  function showTip(itemId: string, link: EventTarget | null): void {
+    if (link instanceof Element && railEl) {
+      const linkRect = link.getBoundingClientRect();
+      const navRect = railEl.getBoundingClientRect();
+      tipTop = linkRect.top + linkRect.height / 2 - navRect.top;
+    }
+    tipId = itemId;
+  }
+
+  function hideTip(itemId?: string): void {
+    if (itemId && tipId !== itemId) return;
+    tipId = null;
+  }
+
   // 点导轨之外的任何地方立即收起。
   function handleOutsidePointer(event: PointerEvent): void {
     if (!compact || idleHidden) return;
     const target = event.target;
     if (railEl && target instanceof Node && railEl.contains(target)) return;
     clearIdleTimer();
+    clearFlashTimer();
+    hideTip();
     idleHidden = true;
+  }
+
+  function handleLinkPointerDown(event: PointerEvent, item: RailItem): void {
+    reveal();
+    // 触屏没有悬停：点按刻度跳转时短暂显示该项文字，鼠标交给 :hover / pointerenter。
+    if (event.pointerType && event.pointerType !== 'mouse') {
+      clearFlashTimer();
+      showTip(item.id, event.currentTarget);
+      flashTimer = setTimeout(() => {
+        flashTimer = undefined;
+        hideTip(item.id);
+      }, FLASH_DELAY);
+    }
+  }
+
+  function handleLinkPointerEnter(event: PointerEvent, item: RailItem): void {
+    if (event.pointerType && event.pointerType !== 'mouse') return;
+    if (compact) clearIdleTimer();
+    showTip(item.id, event.currentTarget);
+  }
+
+  function handleLinkPointerLeave(event: PointerEvent, item: RailItem): void {
+    if (event.pointerType && event.pointerType !== 'mouse') return;
+    hideTip(item.id);
+  }
+
+  function handleNavPointerEnter(event: PointerEvent): void {
+    if (event.pointerType && event.pointerType !== 'mouse') return;
+    if (compact && !idleHidden) clearIdleTimer();
+  }
+
+  function handleNavPointerLeave(): void {
+    if (compact) scheduleIdle();
   }
 
   function resolveActive(): string | null {
@@ -116,6 +179,8 @@
     const applyMode = (isDesktop: boolean) => {
       compact = !isDesktop;
       clearIdleTimer();
+      clearFlashTimer();
+      hideTip();
       // 窄屏默认处于隐藏状态，等滚动或触碰导轨后才出现；桌面端始终显示。
       idleHidden = !isDesktop;
     };
@@ -138,6 +203,7 @@
       window.removeEventListener('pointerdown', handleOutsidePointer);
       if (frame) cancelAnimationFrame(frame);
       clearIdleTimer();
+      clearFlashTimer();
     };
   });
 
@@ -161,6 +227,8 @@
     class:is-idle={compact && idleHidden}
     aria-label={t(locale, 'rail.label')}
     data-page-rail
+    onpointerenter={handleNavPointerEnter}
+    onpointerleave={handleNavPointerLeave}
   >
     <p class="page-rail-counter" aria-hidden="true">
       <span class="page-rail-current">{pad(activeIndex + 1)}</span>
@@ -182,20 +250,28 @@
               label: item.label,
             })}
             onclick={(event) => handleJump(event, item)}
-            onpointerdown={reveal}
-            onfocus={reveal}
+            onpointerdown={(event) => handleLinkPointerDown(event, item)}
+            onpointerenter={(event) => handleLinkPointerEnter(event, item)}
+            onpointerleave={(event) => handleLinkPointerLeave(event, item)}
+            onfocus={(event) => {
+              reveal();
+              showTip(item.id, event.currentTarget);
+            }}
+            onblur={() => hideTip(item.id)}
           >
-            <span class="page-rail-tip" aria-hidden="true">
-              <span class="page-rail-tip-label">{item.label}</span>
-              {#if item.hint}
-                <span class="page-rail-tip-hint">{item.hint}</span>
-              {/if}
-            </span>
             <span class="page-rail-bar" aria-hidden="true"></span>
           </a>
         </li>
       {/each}
     </ol>
+    {#if tipItem}
+      <p class="page-rail-tip" aria-hidden="true" style:top={`${tipTop}px`}>
+        <span class="page-rail-tip-label">{tipItem.label}</span>
+        {#if tipItem.hint}
+          <span class="page-rail-tip-hint">{tipItem.hint}</span>
+        {/if}
+      </p>
+    {/if}
   </nav>
 {/if}
 
@@ -341,8 +417,24 @@
     box-shadow: 0 0 0 2px var(--atlas-accent-soft);
   }
 
+  /* 提示浮层：所有宽度共用，挂在刻度列表外层，按当前目标刻度垂直居中对齐、向左弹出。 */
   .page-rail-tip {
-    display: none;
+    position: absolute;
+    right: calc(100% + 0.4rem);
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-width: 15rem;
+    margin: 0;
+    padding: 0.4rem 0.6rem;
+    border: 1px solid var(--atlas-border);
+    border-radius: 0.5rem;
+    background: var(--atlas-surface);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+    transform: translateY(-50%);
+    pointer-events: none;
+    white-space: nowrap;
   }
 
   /* 桌面：固定在右侧留白里的刻度导轨（镜像原来的左侧样式），悬停提示向左弹出。 */
@@ -408,44 +500,12 @@
       width: 32px;
       box-shadow: 0 0 0 3px var(--atlas-accent-soft);
     }
-
-    .page-rail-tip {
-      position: absolute;
-      top: 50%;
-      right: calc(100% + 0.4rem);
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      max-width: 15rem;
-      padding: 0.4rem 0.6rem;
-      border: 1px solid var(--atlas-border);
-      border-radius: 0.5rem;
-      background: var(--atlas-surface);
-      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
-      opacity: 0;
-      visibility: hidden;
-      transform: translate(4px, -50%);
-      transition:
-        opacity 0.15s ease,
-        transform 0.15s ease,
-        visibility 0.15s ease;
-      pointer-events: none;
-      white-space: nowrap;
-    }
-
-    .page-rail-link:hover .page-rail-tip,
-    .page-rail-link:focus-visible .page-rail-tip {
-      opacity: 1;
-      visibility: visible;
-      transform: translate(0, -50%);
-    }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .page-rail,
     .page-rail.is-idle,
-    .page-rail-bar,
-    .page-rail-tip {
+    .page-rail-bar {
       transition: none;
     }
   }
