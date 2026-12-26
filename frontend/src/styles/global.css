@@ -109,6 +109,13 @@ html.dark {
   --atlas-warning-ink: #fcd34d;
 }
 
+/* 1024–1360px：三列布局已启用，但右侧留白还放不下导轨，给主内容预留导轨宽度避免刻度压住卡片。 */
+@media (min-width: 64rem) and (max-width: 1359.98px) {
+  #main {
+    padding-right: 4.75rem;
+  }
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;

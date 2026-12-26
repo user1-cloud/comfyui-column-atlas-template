@@ -129,7 +129,7 @@ test.describe('ComfyUI Column Atlas fixture smoke tests', () => {
   });
 
   test('page rail shows its label tooltip on hover below the desktop breakpoint', async ({ page }) => {
-    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.setViewportSize({ width: 900, height: 768 });
     await page.goto('/');
     const rail = page.locator('nav.page-rail');
     // 窄屏导轨初始隐藏，滚动后唤出刻度。
@@ -141,6 +141,24 @@ test.describe('ComfyUI Column Atlas fixture smoke tests', () => {
     await expect(tip).toBeVisible();
     await expect(tip).toContainText('年');
     await expect(tip).toContainText('篇专栏');
+  });
+
+  test('three-column layout keeps the rail docked and visible beside the content', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await page.goto('/');
+    const rail = page.locator('nav.page-rail');
+    // 三列布局起就是非悬浮常驻导轨，不会自动收起。
+    await expect(rail).not.toHaveClass(/is-idle/);
+    await page.waitForTimeout(2700);
+    await expect(rail).not.toHaveClass(/is-idle/);
+    // 导轨不遮挡卡片。
+    const overlap = await page.evaluate(() => {
+      const railRect = document.querySelector('nav.page-rail')!.getBoundingClientRect();
+      const cards = Array.from(document.querySelectorAll('li.atlas-card'));
+      const maxRight = Math.max(...cards.map((card) => card.getBoundingClientRect().right));
+      return maxRight - railRect.left;
+    });
+    expect(overlap).toBeLessThanOrEqual(0);
   });
 
   test('mobile viewport keeps content readable without horizontal page overflow', async ({ page }) => {

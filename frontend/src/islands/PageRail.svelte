@@ -10,9 +10,10 @@
 
   let { items, locale }: Props = $props();
 
-  // 布局断点（CSS 像素，已自动计入系统缩放）：低于该宽度时右侧留白放不下常驻导轨，
-  // 改用贴边悬浮刻度并启用自动收起。提示浮层只取决于设备是否支持悬停，与宽度无关。
-  const DESKTOP_QUERY = '(min-width: 1360px)';
+  // 布局断点（CSS 像素，已自动计入系统缩放）：与首页三列布局的 lg（1024px）对齐——
+  // 达到三列时右侧就用常驻导轨（1024–1360px 由 #main 预留右侧留白避免遮挡），
+  // 更窄时才改用贴边悬浮刻度并启用自动收起。提示浮层只取决于设备是否支持悬停。
+  const DESKTOP_QUERY = '(min-width: 1024px)';
   const IDLE_DELAY = 2500;
   const FLASH_DELAY = 1800;
 
@@ -437,8 +438,8 @@
     white-space: nowrap;
   }
 
-  /* 桌面：固定在右侧留白里的刻度导轨（镜像原来的左侧样式），悬停提示向左弹出。 */
-  @media (min-width: 1360px) {
+  /* 桌面 / 三列及以上：固定在右侧留白里的刻度导轨（镜像原来的左侧样式），悬停提示向左弹出。 */
+  @media (min-width: 1024px) {
     .page-rail {
       right: max(0.625rem, calc((100vw - 72rem) / 2 - 4.25rem));
       width: 3.5rem;
